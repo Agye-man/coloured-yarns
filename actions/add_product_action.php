@@ -1,0 +1,43 @@
+<?php
+require_once __DIR__ . '/../core/core.php';
+require_admin();
+require_once __DIR__ . '/../core/upload.php';
+require_once __DIR__ . '/product_form_input.php';
+require_once APP_ROOT . '/controllers/ProductController.php';
+
+require_post();
+verify_csrf();
+
+$ctrl = new ProductController();
+$data = read_product_form();
+
+$fail = function (string $message) use ($data): void {
+    keep_old(array_merge($data, ['price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
+    flash('error', $message);
+    redirect('views/admin/product.php');
+};
+
+if ($error = $ctrl->validateProduct($data)) {
+    $fail($error);
+}
+
+$main = save_uploaded_image('main_image', 'products');
+if (!$main['ok']) {
+    $fail($main['error']);
+}
+if ($main['file'] === null) {
+    $fail('Please choose a main image for the product.');
+}
+$hover = save_uploaded_image('hover_image', 'products');
+if (!$hover['ok']) {
+    delete_uploaded_image($main['file'], 'products');
+    $fail($hover['error']);
+}
+
+$data['image'] = $main['file'];
+$data['hover_image'] = $hover['file'];
+$ctrl->addProduct($data);
+
+clear_old();
+flash('success', '"' . $data['title'] . '" was added to the catalog.');
+redirect('views/admin/products.php');

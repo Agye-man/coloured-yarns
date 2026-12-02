@@ -1,0 +1,271 @@
+/* ==========================================
+   SHOP PAGE: left "Filter & Sort" sidebar + product grid
+   Desktop (>= 993px): sticky sidebar. Smaller: slide-in panel (#filterDrawer).
+   ========================================== */
+/* The shop uses the full screen width instead of the site's 1440px cap. */
+.container.shop-wide {
+  max-width: none;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+/* Header spans the full width too (on every page), so its logo lines up with the
+   shop sidebar and doesn't jump when moving between pages. */
+.header .container.header-container {
+  max-width: none;
+}
+@media (max-width: 768px) {
+  .container.shop-wide { padding-left: 20px; padding-right: 20px; }
+}
+
+.shop-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  padding-top: 24px;
+  padding-bottom: 80px;
+}
+
+/* ---- Sidebar ---- */
+.shop-filters-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.sf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+.sf-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-dark);
+  margin: 0;
+}
+.sf-clear {
+  margin-left: auto;
+  font-size: 0.88rem;
+  color: var(--text-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sf-close {
+  display: none;
+  background: none;
+  border: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--text-dark);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sf-group {
+  border-bottom: 1px solid #e5e5e5;
+}
+.sf-group-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  padding: 22px 0;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-dark);
+  text-align: left;
+}
+.sf-group-header i { font-size: 1.3rem; transition: transform .25s ease; }
+.sf-group-header:not(.active) i { transform: rotate(180deg); }
+
+.sf-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 0;
+  padding: 4px 0 26px;
+  max-height: none;
+  overflow: visible;
+}
+.sf-group-header:not(.active) + .sf-group-body {
+  display: none;
+}
+
+/* Round radio buttons (Sort By, Category) */
+.sf-radio, .sf-check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  color: var(--text-dark);
+  cursor: pointer;
+  position: relative;
+}
+.sf-radio input, .sf-check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.sf-radio-mark {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--text-dark);
+  border-radius: 50%;
+  position: relative;
+  background: #fff;
+}
+.sf-radio input:checked + .sf-radio-mark::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--text-dark);
+}
+.sf-radio input:focus-visible + .sf-radio-mark,
+.sf-check input:focus-visible + .sf-check-mark {
+  outline: 2px solid var(--text-dark);
+  outline-offset: 2px;
+}
+
+/* Square checkboxes (Product Type, Availability) */
+.sf-check-mark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--text-dark);
+  position: relative;
+  background: #fff;
+}
+.sf-check input:checked + .sf-check-mark { background: var(--text-dark); }
+.sf-check input:checked + .sf-check-mark::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Price */
+.sf-range { width: 100%; accent-color: var(--text-dark); }
+.sf-price-row { display: flex; align-items: center; gap: 10px; }
+.sf-price-input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2e2e2;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.sf-price-input input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+.sf-price-divider { font-size: 0.85rem; color: var(--text-muted); }
+
+.sf-foot { display: none; }
+.sf-apply {
+  width: 100%;
+  height: 52px;
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Results column ---- */
+.shop-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin-bottom: 18px;
+}
+.shop-count { font-size: 0.85rem; color: var(--text-muted); }
+.shop-filter-btn {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 1px solid var(--text-dark);
+  padding: 9px 16px;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+.shop-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.shop-results .products-grid { grid-template-columns: repeat(4, 1fr); }
+
+/* ---- Desktop: the "drawer" is a normal sticky sidebar ---- */
+@media (min-width: 993px) {
+  .shop-filters.drawer {
+    position: sticky;
+    top: calc(var(--header-height) + 20px);
+    right: auto;
+    left: auto;
+    width: auto;
+    height: auto;
+    max-height: calc(100vh - var(--header-height) - 40px);
+    overflow-y: auto;
+    transform: none;
+    box-shadow: none;
+    background: transparent;
+    z-index: 1;
+    transition: none;
+    scrollbar-width: thin;
+  }
+}
+
+/* ---- Tablet / phone: slide-in panel opened by "Filter & Sort" ---- */
+@media (max-width: 992px) {
+  .shop-layout { grid-template-columns: 1fr; gap: 0; }
+  .shop-filters.drawer { width: 360px; max-width: 90vw; background: #fff; }
+  .shop-filters-form { padding: 24px 24px 0; }
+  .sf-body { flex: 1; overflow-y: auto; }
+  .sf-close { display: block; }
+  .sf-clear { margin-left: auto; margin-right: 18px; }
+  .sf-foot { display: block; padding: 16px 0 24px; background: #fff; }
+  .shop-filter-btn { display: inline-flex; }
+  .shop-results .products-grid { grid-template-columns: repeat(2, 1fr); }
+}
+/* Narrower desktops: 3 per row so cards don't get too small next to the sidebar. */
+@media (min-width: 993px) and (max-width: 1350px) {
+  .shop-results .products-grid { grid-template-columns: repeat(3, 1fr); }
+}

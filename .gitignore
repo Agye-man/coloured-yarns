@@ -1,0 +1,14 @@
+# Local database credentials (copy core/db_cred.example.php to core/db_cred.php)
+core/db_cred.php
+
+# Logs
+error/*.log
+
+# Customer profile photos uploaded on the site
+images/customers/*
+!images/customers/.gitkeep
+
+# OS / editor files
+.DS_Store
+.vscode/
+.idea/
