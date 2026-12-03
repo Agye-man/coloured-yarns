@@ -83,9 +83,58 @@ class CartController
         return $this->cart->getCartCount($customerId, $ip);
     }
 
-    public function getCartTotal(?int $customerId, string $ip): float
+    /**
+     * Group cart rows for display and work out the money, in one place for the bag, checkout and orders.
+     * Returns:
+     *   lines          loose cart rows
+     *   boxes          [box_id => [box_id, size, name, message, hide_prices, wrap_fee, items[], items_total, complete]]
+     *   items_subtotal price of every piece (loose and boxed); free delivery is based on this
+     *   wrap_total     gift wrapping fees of all boxes
+     *   subtotal       items_subtotal + wrap_total
+     */
+    public static function summarize(array $items): array
     {
-        return $this->cart->getCartTotal($customerId, $ip);
+        $lines = [];
+        $boxes = [];
+        $itemsSubtotal = 0.0;
+        foreach ($items as $item) {
+            $lineTotal = $item['qty'] * $item['product_price'];
+            $itemsSubtotal += $lineTotal;
+            if (empty($item['box_id'])) {
+                $lines[] = $item;
+                continue;
+            }
+            $id = (int) $item['box_id'];
+            if (!isset($boxes[$id])) {
+                $size = (int) $item['box_size'];
+                $boxes[$id] = [
+                    'box_id'      => $id,
+                    'size'        => $size,
+                    'name'        => (GIFT_BOX_SIZES[$size] ?? '') . ' Gift Box',
+                    'message'     => (string) ($item['gift_message'] ?? ''),
+                    'hide_prices' => (bool) $item['hide_prices'],
+                    'wrap_fee'    => (float) $item['wrap_fee'],
+                    'items'       => [],
+                    'items_total' => 0.0,
+                    'first_cart_id' => (int) $item['cart_id'],
+                ];
+            }
+            $boxes[$id]['items'][] = $item;
+            $boxes[$id]['items_total'] += $lineTotal;
+        }
+        $wrapTotal = 0.0;
+        foreach ($boxes as &$box) {
+            $box['complete'] = count($box['items']) === $box['size'];
+            $wrapTotal += $box['wrap_fee'];
+        }
+        unset($box);
+        return [
+            'lines'          => $lines,
+            'boxes'          => $boxes,
+            'items_subtotal' => round($itemsSubtotal, 2),
+            'wrap_total'     => round($wrapTotal, 2),
+            'subtotal'       => round($itemsSubtotal + $wrapTotal, 2),
+        ];
     }
 
     /** Free delivery over the threshold, otherwise the flat fee. */
@@ -101,6 +150,9 @@ class CartController
         if ($line === null) {
             return ['success' => false, 'type' => 'error', 'message' => 'That item is no longer in your bag.'];
         }
+        if ($line['box_id'] !== null) {
+            return ['success' => false, 'type' => 'info', 'message' => 'Pieces in a gift box can\'t be changed one by one. Remove the box to change it.'];
+        }
         $newQty = (int) $line['qty'] + $delta;
         if ($newQty < 1) {
             $this->cart->removeFromCart($cartId, $customerId, $ip);
@@ -113,14 +165,23 @@ class CartController
         return ['success' => true, 'type' => '', 'message' => ''];
     }
 
-    public function removeFromCart(int $cartId, ?int $customerId, string $ip): bool
+    /** Remove a cart line. A line inside a gift box removes the whole box. Returns what was removed, or null. */
+    public function removeFromCart(int $cartId, ?int $customerId, string $ip): ?string
     {
-        return $this->cart->removeFromCart($cartId, $customerId, $ip);
+        $line = $this->cart->getLine($cartId, $customerId, $ip);
+        if ($line === null) {
+            return null;
+        }
+        if ($line['box_id'] !== null) {
+            return $this->cart->removeGiftBox((int) $line['box_id'], $customerId, $ip) ? 'box' : null;
+        }
+        return $this->cart->removeFromCart($cartId, $customerId, $ip) ? 'item' : null;
     }
 
     /** When a guest logs in, move their IP cart and wishlist onto their account. */
     public function mergeGuestData(int $customerId, string $ip): void
     {
+        $this->cart->moveGuestBoxes($customerId, $ip);
         foreach ($this->cart->getGuestLines($ip) as $line) {
             $colorId = $line['color_id'] !== null ? (int) $line['color_id'] : null;
             $existing = $this->cart->findLine((int) $line['p_id'], $line['size'], $colorId, $customerId, $ip);

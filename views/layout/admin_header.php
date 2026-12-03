@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin layout top half. Every admin view calls require_admin() BEFORE including this file.
- * Variables: $adminTitle (heading), $adminTab ('dashboard' | 'products' | 'orders')
+ * Variables: $adminTitle (heading), $adminTab ('dashboard' | 'products' | 'categories' | 'orders')
  */
 $adminTitle = $adminTitle ?? 'Dashboard Overview';
 $adminTab = $adminTab ?? 'dashboard';
@@ -18,8 +18,8 @@ function admin_nav(string $tab, string $active): string
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= e($adminTitle) ?> | Coloured Yarns Admin</title>
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="<?= url('css/style.css') ?>" />
-  <link rel="stylesheet" href="<?= url('css/additions.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/style.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/additions.css') ?>" />
 </head>
 <body class="admin-theme" data-base-url="<?= e(BASE_URL) ?>">
   <div class="admin-layout">
@@ -33,9 +33,16 @@ function admin_nav(string $tab, string $active): string
         <a class="admin-nav-item<?= admin_nav('dashboard', $adminTab) ?>" href="<?= url('views/admin/dashboard.php') ?>">
           <i class="ri-dashboard-line"></i> <span>Dashboard</span>
         </a>
-        <a class="admin-nav-item<?= admin_nav('products', $adminTab) ?>" href="<?= url('views/admin/products.php') ?>">
-          <i class="ri-shirt-line"></i> <span>Products</span>
-        </a>
+        <?php $inProducts = in_array($adminTab, ['products', 'categories'], true); ?>
+        <div class="admin-nav-group<?= $inProducts ? ' open' : '' ?>">
+          <a class="admin-nav-item<?= $inProducts ? ' active' : '' ?>" href="<?= url('views/admin/products.php') ?>">
+            <i class="ri-shirt-line"></i> <span>Products</span>
+          </a>
+          <div class="admin-subnav">
+            <a class="admin-subnav-item<?= admin_nav('products', $adminTab) ?>" href="<?= url('views/admin/products.php') ?>">All Products</a>
+            <a class="admin-subnav-item<?= admin_nav('categories', $adminTab) ?>" href="<?= url('views/admin/categories.php') ?>">Categories</a>
+          </div>
+        </div>
         <a class="admin-nav-item<?= admin_nav('orders', $adminTab) ?>" href="<?= url('views/admin/orders.php') ?>">
           <i class="ri-file-list-3-line"></i> <span>Orders</span>
         </a>

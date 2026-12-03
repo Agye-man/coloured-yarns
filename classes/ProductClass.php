@@ -17,6 +17,48 @@ class ProductClass extends Database
         return $this->fetchOne('SELECT * FROM categories WHERE cat_id = ?', 'i', [$id]);
     }
 
+    /** Every category with how many products use it (admin list). */
+    public function getCategoriesWithCounts(): array
+    {
+        return $this->fetchAll(
+            'SELECT c.cat_id, c.cat_name, COUNT(p.product_id) AS product_count
+             FROM categories c LEFT JOIN products p ON p.product_cat = c.cat_id
+             GROUP BY c.cat_id, c.cat_name
+             ORDER BY c.cat_name ASC'
+        );
+    }
+
+    /** True when another category already has this name (case-insensitive). */
+    public function categoryNameTaken(string $name, int $exceptId = 0): bool
+    {
+        return $this->fetchOne(
+            'SELECT cat_id FROM categories WHERE LOWER(cat_name) = LOWER(?) AND cat_id <> ?',
+            'si', [$name, $exceptId]
+        ) !== null;
+    }
+
+    public function countProductsInCategory(int $id): int
+    {
+        $row = $this->fetchOne('SELECT COUNT(*) AS n FROM products WHERE product_cat = ?', 'i', [$id]);
+        return (int) ($row['n'] ?? 0);
+    }
+
+    public function addCategory(string $name): int
+    {
+        $this->execute('INSERT INTO categories (cat_name) VALUES (?)', 's', [$name]);
+        return $this->lastId();
+    }
+
+    public function updateCategory(int $id, string $name): void
+    {
+        $this->execute('UPDATE categories SET cat_name = ? WHERE cat_id = ?', 'si', [$name, $id]);
+    }
+
+    public function deleteCategory(int $id): bool
+    {
+        return $this->execute('DELETE FROM categories WHERE cat_id = ?', 'i', [$id]) > 0;
+    }
+
     // ---------------- Product lists ----------------
     /**
      * Products for the shop page and admin list.
@@ -35,7 +77,9 @@ class ProductClass extends Database
         } elseif ($section === 'men') {
             $sql .= " AND p.product_gender IN ('men', 'unisex')";
         } elseif ($section === 'accessories') {
-            $sql .= " AND c.cat_name = 'Accessories'";
+            $sql .= ' AND p.product_cat = ?';
+            $types .= 'i';
+            $params[] = ACCESSORIES_CAT_ID;
         }
 
         $catIds = array_values(array_filter(array_map('intval', $f['cat_ids'] ?? [])));

@@ -13,7 +13,7 @@ $allowed = $order !== null && (
 if (!$allowed) {
     redirect('index.php');
 }
-$items = $orderCtrl->getOrderItems((int) $order['order_id']);
+$grouped = $orderCtrl->getOrderItemsGrouped((int) $order['order_id']);
 
 $pageTitle = 'Order received | Coloured Yarns and More';
 $bodyClass = 'checkout-active';
@@ -56,7 +56,24 @@ require __DIR__ . '/layout/header.php';
     <aside class="checkout-summary-column">
       <h2 class="checkout-summary-title">Order Summary</h2>
       <div class="checkout-order-items">
-        <?php foreach ($items as $item): ?>
+        <?php foreach ($grouped['boxes'] as $giftBox): ?>
+          <div class="checkout-order-item">
+            <div class="order-gift-thumb" aria-hidden="true"><i class="ri-gift-2-line"></i></div>
+            <div class="checkout-order-details">
+              <h4 class="checkout-order-name"><?= e($giftBox['name']) ?></h4>
+              <ul class="cart-gift-pieces">
+                <?php foreach ($giftBox['items'] as $piece): ?>
+                  <li><?= e($piece['product_title']) ?> <span><?= $piece['color_name'] ? e($piece['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span></li>
+                <?php endforeach; ?>
+              </ul>
+              <?php if ($giftBox['message'] !== ''): ?>
+                <p class="cart-gift-note">&ldquo;<?= e($giftBox['message']) ?>&rdquo;</p>
+              <?php endif; ?>
+            </div>
+            <span class="checkout-order-price"><?= money($giftBox['items_total']) ?></span>
+          </div>
+        <?php endforeach; ?>
+        <?php foreach ($grouped['lines'] as $item): ?>
           <div class="checkout-order-item">
             <img src="<?= e(product_img($item['product_image'])) ?>" alt="<?= e($item['product_title']) ?>" class="checkout-order-img" />
             <div class="checkout-order-details">
@@ -70,6 +87,9 @@ require __DIR__ . '/layout/header.php';
       </div>
       <div class="checkout-summary-box">
         <div class="checkout-summary-item"><span>Subtotal</span><span><?= money($order['subtotal']) ?></span></div>
+        <?php if ($grouped['boxes']): ?>
+          <div class="checkout-summary-item"><span>Gift wrapping</span><span><?= (float) $order['gift_wrap_total'] > 0 ? money($order['gift_wrap_total']) : 'Free' ?></span></div>
+        <?php endif; ?>
         <div class="checkout-summary-item"><span>Delivery</span><span><?= (float) $order['delivery_fee'] > 0 ? money($order['delivery_fee']) : 'FREE' ?></span></div>
         <div class="checkout-summary-item total"><span>Total Due</span><span><?= money($order['total']) ?></span></div>
       </div>

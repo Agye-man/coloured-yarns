@@ -62,38 +62,26 @@ require __DIR__ . '/layout/header.php';
 
   <div class="container shop-wide shop-layout">
 
-    <!-- Left: Filter & Sort. A sidebar on desktop, a slide-in panel on small screens.
+    <!-- Left: Filters. A sidebar on desktop, a slide-in panel on small screens.
          It is a normal GET form, so every filtered view has its own link. -->
-    <aside class="shop-filters drawer left" id="filterDrawer" aria-label="Filter and sort">
+    <aside class="shop-filters drawer left" id="filterDrawer" aria-label="Filters">
       <form method="GET" action="<?= url('views/all_products.php') ?>" class="shop-filters-form" id="shopFilterForm">
+        <?php if ($sort !== 'featured'): ?>
+          <input type="hidden" name="sort" value="<?= e($sort) ?>" />
+        <?php endif; ?>
         <div class="sf-head">
-          <h2 class="sf-title">Filter &amp; Sort</h2>
-          <?php if ($hasFilters || $sort !== 'featured'): ?>
-            <a class="sf-clear" href="<?= url('views/all_products.php') ?>">Clear All</a>
+          <h2 class="sf-title">Filters</h2>
+          <?php if ($hasFilters): ?>
+            <a class="sf-clear" href="<?= e(shop_url(array_merge($state, ['section' => 'all', 'type' => [], 'min' => 0, 'max' => $priceCeiling, 'in_stock' => 0]), [], $priceCeiling)) ?>">Clear All</a>
           <?php endif; ?>
           <button type="button" class="sf-close" id="filterDrawerCloseBtn" aria-label="Close filters"><i class="ri-close-line"></i></button>
         </div>
 
         <div class="sf-body">
-          <div class="sf-group">
-            <button type="button" class="sf-group-header filter-accordion-header active">
-              <span>Sort By</span><i class="ri-arrow-up-s-line"></i>
-            </button>
-            <div class="sf-group-body filter-accordion-body active">
-              <?php foreach ($sorts as $key => $label): ?>
-                <label class="sf-radio">
-                  <input type="radio" name="sort" value="<?= e($key) ?>" class="js-filter-auto"<?= $sort === $key ? ' checked' : '' ?> />
-                  <span class="sf-radio-mark"></span><?= e($label) ?>
-                </label>
-              <?php endforeach; ?>
-            </div>
-          </div>
-
-          <div class="sf-group">
-            <button type="button" class="sf-group-header filter-accordion-header<?= $section !== 'all' ? ' active' : '' ?>">
-              <span>Category</span><i class="ri-arrow-up-s-line"></i>
-            </button>
-            <div class="sf-group-body filter-accordion-body<?= $section !== 'all' ? ' active' : '' ?>">
+          <!-- Shop For is the main choice, so it is always open. -->
+          <div class="sf-group sf-group-main">
+            <h3 class="sf-group-title">Shop For</h3>
+            <div class="sf-group-body">
               <?php foreach ($sections as $key => $label): ?>
                 <label class="sf-radio">
                   <input type="radio" name="section" value="<?= e($key) ?>" class="js-filter-auto"<?= $section === $key ? ' checked' : '' ?> />
@@ -105,7 +93,7 @@ require __DIR__ . '/layout/header.php';
 
           <div class="sf-group">
             <button type="button" class="sf-group-header filter-accordion-header<?= $types ? ' active' : '' ?>">
-              <span>Product Type</span><i class="ri-arrow-up-s-line"></i>
+              <span>Category</span><i class="ri-arrow-up-s-line"></i>
             </button>
             <div class="sf-group-body filter-accordion-body<?= $types ? ' active' : '' ?>">
               <?php foreach ($categories as $cat): ?>
@@ -161,9 +149,26 @@ require __DIR__ . '/layout/header.php';
     <main class="shop-results">
       <div class="shop-toolbar">
         <span class="shop-count"><?= count($products) ?> <?= count($products) === 1 ? 'product' : 'products' ?></span>
-        <button type="button" class="shop-filter-btn" id="filterOpenBtn">
-          <i class="ri-equalizer-line"></i> Filter &amp; Sort
-        </button>
+        <div class="shop-toolbar-right">
+          <button type="button" class="shop-filter-btn" id="filterOpenBtn">
+            <i class="ri-equalizer-line"></i> Filters
+          </button>
+          <!-- Sort keeps the current filters by carrying them as hidden fields. -->
+          <form method="GET" action="<?= url('views/all_products.php') ?>" class="shop-sort">
+            <?php if ($section !== 'all'): ?><input type="hidden" name="section" value="<?= e($section) ?>" /><?php endif; ?>
+            <?php foreach ($types as $t): ?><input type="hidden" name="type[]" value="<?= (int) $t ?>" /><?php endforeach; ?>
+            <?php if ($minPrice > 0): ?><input type="hidden" name="min" value="<?= $minPrice ?>" /><?php endif; ?>
+            <?php if ($maxPrice < $priceCeiling): ?><input type="hidden" name="max" value="<?= $maxPrice ?>" /><?php endif; ?>
+            <?php if ($inStockOnly): ?><input type="hidden" name="in_stock" value="1" /><?php endif; ?>
+            <label for="shopSortSelect" class="visually-hidden">Sort by</label>
+            <select id="shopSortSelect" name="sort" class="shop-sort-select js-auto-submit">
+              <?php foreach ($sorts as $key => $label): ?>
+                <option value="<?= e($key) ?>"<?= $sort === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <noscript><button type="submit" class="btn btn-secondary btn-sm">Go</button></noscript>
+          </form>
+        </div>
       </div>
 
       <?php if ($hasFilters): ?>

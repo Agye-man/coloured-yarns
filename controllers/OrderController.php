@@ -67,11 +67,13 @@ class OrderController
             $d['momo_number'] = null;
         }
 
-        $subtotal = 0.0;
-        foreach ($items as $item) {
-            $subtotal += $item['qty'] * $item['product_price'];
+        $bag = CartController::summarize($items);
+        foreach ($bag['boxes'] as $box) {
+            if (!$box['complete']) {
+                return ['success' => false, 'error' => 'Your ' . $box['name'] . ' is missing a piece that is no longer available. Please remove it and build it again.'];
+            }
         }
-        $fee = CartController::deliveryFee($subtotal);
+        $fee = CartController::deliveryFee($bag['items_subtotal']);
 
         try {
             $result = $this->orders->createOrder([
@@ -83,9 +85,10 @@ class OrderController
                 'payment_method' => $d['payment_method'],
                 'momo_provider'  => $d['momo_provider'],
                 'momo_number'    => $d['momo_number'],
-                'subtotal'       => round($subtotal, 2),
-                'delivery_fee'   => $fee,
-                'total'          => round($subtotal + $fee, 2),
+                'subtotal'        => $bag['items_subtotal'],
+                'gift_wrap_total' => $bag['wrap_total'],
+                'delivery_fee'    => $fee,
+                'total'           => round($bag['subtotal'] + $fee, 2),
             ], $items, $customerId, $ip);
         } catch (RuntimeException $e) {
             return ['success' => false, 'error' => $e->getMessage()];
@@ -106,6 +109,38 @@ class OrderController
     public function getOrderItems(int $orderId): array
     {
         return $this->orders->getOrderItems($orderId);
+    }
+
+    /**
+     * Order lines grouped for display: loose lines, and gift boxes with their pieces.
+     * @return array{lines: array, boxes: array}
+     */
+    public function getOrderItemsGrouped(int $orderId): array
+    {
+        $boxes = [];
+        foreach ($this->orders->getOrderGiftBoxes($orderId) as $b) {
+            $size = (int) $b['box_size'];
+            $boxes[(int) $b['box_id']] = [
+                'box_id'      => (int) $b['box_id'],
+                'name'        => (GIFT_BOX_SIZES[$size] ?? '') . ' Gift Box',
+                'message'     => (string) ($b['gift_message'] ?? ''),
+                'hide_prices' => (bool) $b['hide_prices'],
+                'wrap_fee'    => (float) $b['wrap_fee'],
+                'items'       => [],
+                'items_total' => 0.0,
+            ];
+        }
+        $lines = [];
+        foreach ($this->orders->getOrderItems($orderId) as $item) {
+            $id = (int) ($item['gift_box_id'] ?? 0);
+            if ($id && isset($boxes[$id])) {
+                $boxes[$id]['items'][] = $item;
+                $boxes[$id]['items_total'] += $item['unit_price'] * $item['qty'];
+            } else {
+                $lines[] = $item;
+            }
+        }
+        return ['lines' => $lines, 'boxes' => array_values($boxes)];
     }
 
     public function getCustomerOrders(int $customerId): array

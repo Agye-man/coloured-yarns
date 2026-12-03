@@ -140,6 +140,34 @@ CREATE TABLE orderdetails (
     CONSTRAINT fk_details_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- Gift boxes (F7): same as database/migrations/001_gift_boxes.sql
+-- ------------------------------------------------------------
+CREATE TABLE gift_boxes (
+    box_id        INT AUTO_INCREMENT PRIMARY KEY,
+    c_id          INT NULL,
+    ip_add        VARCHAR(50) NOT NULL,
+    box_size      TINYINT NOT NULL,                 -- 2, 3 or 4 pieces
+    gift_message  VARCHAR(200) NULL,                -- written on the note on the lid
+    hide_prices   TINYINT(1) NOT NULL DEFAULT 0,    -- 1 = no prices inside the box
+    wrap_fee      DECIMAL(10,2) NOT NULL DEFAULT 0, -- fee at the time it was made
+    order_id      INT NULL,                         -- set when the box is ordered
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_giftbox_customer FOREIGN KEY (c_id) REFERENCES customer(customer_id) ON DELETE SET NULL,
+    CONSTRAINT fk_giftbox_order    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+ALTER TABLE cart
+    ADD COLUMN box_id INT NULL AFTER color_id,
+    ADD CONSTRAINT fk_cart_giftbox FOREIGN KEY (box_id) REFERENCES gift_boxes(box_id) ON DELETE CASCADE;
+
+ALTER TABLE orderdetails
+    ADD COLUMN gift_box_id INT NULL AFTER qty,
+    ADD CONSTRAINT fk_details_giftbox FOREIGN KEY (gift_box_id) REFERENCES gift_boxes(box_id) ON DELETE SET NULL;
+
+ALTER TABLE orders
+    ADD COLUMN gift_wrap_total DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER subtotal;
+
 -- ============================================================
 -- Seed data (from the original Vite site)
 -- ============================================================

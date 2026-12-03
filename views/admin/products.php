@@ -11,6 +11,7 @@ $adminTab = 'products';
 require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
+  <?php require __DIR__ . '/../layout/admin_product_tabs.php'; ?>
   <div class="admin-panel-header">
     <h3>Product Catalog</h3>
     <a class="btn btn-primary btn-sm" href="<?= url('views/admin/product.php') ?>">

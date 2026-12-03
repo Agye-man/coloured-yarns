@@ -128,4 +128,61 @@ class ProductController
     {
         return $this->model->deleteProduct($id);
     }
+
+    // ---------------- Admin: categories ----------------
+    public function getCategoriesWithCounts(): array
+    {
+        return $this->model->getCategoriesWithCounts();
+    }
+
+    public function getCategoryById(int $id): ?array
+    {
+        return $this->model->getCategoryById($id);
+    }
+
+    /** Trim and squeeze inner spaces: "  Head   Wraps " -> "Head Wraps". */
+    public function cleanCategoryName(string $name): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
+    }
+
+    /** Returns an error message, or null when the name can be saved. */
+    public function validateCategory(string $name, int $exceptId = 0): ?string
+    {
+        $length = mb_strlen($name);
+        if ($length < 2 || $length > 100) {
+            return 'Please enter a category name of 2 to 100 characters.';
+        }
+        if (!preg_match('/^[\p{L}\p{N} &\'\-\/,.]+$/u', $name)) {
+            return 'Category names can use letters, numbers, spaces and & \' - / , . only.';
+        }
+        if ($this->model->categoryNameTaken($name, $exceptId)) {
+            return 'There is already a category called "' . $name . '".';
+        }
+        return null;
+    }
+
+    public function addCategory(string $name): int
+    {
+        return $this->model->addCategory($name);
+    }
+
+    public function updateCategory(int $id, string $name): void
+    {
+        $this->model->updateCategory($id, $name);
+    }
+
+    /** Returns an error message when the category can't be deleted, or null once it is gone. */
+    public function deleteCategory(int $id): ?string
+    {
+        if ($id === ACCESSORIES_CAT_ID) {
+            return 'This category powers the shop\'s Accessories tab, so it can be renamed but not deleted.';
+        }
+        $count = $this->model->countProductsInCategory($id);
+        if ($count > 0) {
+            return 'This category still has ' . $count . ' product' . ($count === 1 ? '' : 's') . '. Move them to another category first.';
+        }
+        $this->model->deleteCategory($id);
+        return null;
+    }
 }

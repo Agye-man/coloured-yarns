@@ -164,3 +164,80 @@ a.btn-action { display: inline-flex; align-items: center; justify-content: cente
 @media (min-width: 993px) {
   .footer-grid.footer-grid-3 { grid-template-columns: 2fr 1fr 1fr; }
 }
+
+/* Admin: categories page */
+.cat-total { font-size: 0.8rem; color: var(--text-muted); }
+.cat-form-card { text-align: left; padding: 24px 28px; margin-bottom: 24px; }
+.cat-form-card.is-editing { border-color: var(--text-dark); }
+.cat-form-title {
+  font-size: 0.85rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; margin: 0 0 16px; color: var(--text-dark);
+}
+.cat-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.cat-form-field { flex: 1 1 280px; max-width: 420px; margin-bottom: 0; }
+.cat-form-buttons { display: flex; gap: 8px; }
+.cat-form-buttons .btn { height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cat-tag {
+  display: inline-block; margin-left: 8px; padding: 2px 8px;
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  border: 1px solid var(--border-light); color: var(--text-muted); vertical-align: middle;
+}
+.cat-count-link { color: var(--text-dark); text-decoration: underline; text-underline-offset: 3px; }
+.btn-action.is-disabled { opacity: 0.3; cursor: not-allowed; }
+.cat-row-editing td { background: var(--bg-secondary); }
+.cat-note { font-size: 0.78rem; color: var(--text-muted); margin-top: 14px; }
+
+/* Admin sidebar: Products group with its sub-pages (All Products, Categories) */
+.admin-nav-group { display: flex; flex-direction: column; }
+.admin-subnav {
+  display: flex; flex-direction: column;
+  margin: 6px 0 4px 26px; padding-left: 14px;
+  border-left: 1px solid var(--border-light);
+}
+.admin-subnav-item {
+  padding: 8px 12px; font-size: 0.8rem; color: var(--text-muted);
+  text-decoration: none; transition: var(--transition-fast);
+}
+.admin-subnav-item:hover { color: var(--text-dark); background-color: var(--bg-primary); }
+.admin-subnav-item.active { color: var(--text-dark); font-weight: 600; box-shadow: inset 2px 0 0 var(--text-dark); }
+
+/* Tabs on the Products / Categories pages: only on phones, where the sidebar is a bottom bar */
+.admin-subtabs { display: none; }
+@media (max-width: 768px) {
+  .admin-subnav { display: none; }
+  .admin-nav-group { flex: 1; }
+  .admin-subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border-light); margin-bottom: 20px; }
+  .admin-subtabs a {
+    padding: 10px 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--text-muted); text-decoration: none;
+  }
+  .admin-subtabs a.active { color: var(--text-dark); box-shadow: inset 0 -2px 0 var(--text-dark); }
+}
+
+/* Gift box in the bag drawer and order summaries (shown on every page) */
+.cart-gift-thumb, .order-gift-thumb {
+  flex: 0 0 auto; width: 80px; height: 100px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #e3d2b4, #cdb48a);
+  color: #fff; font-size: 2rem;
+  box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.25);
+}
+.order-gift-thumb { width: 60px; height: 75px; font-size: 1.6rem; }
+.cart-gift-pieces { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.78rem; line-height: 1.6; color: var(--text-dark); }
+.cart-gift-pieces span { color: var(--text-muted); }
+.cart-gift-note {
+  margin: 8px 0 0; padding: 6px 10px; background: #fffdf8; border-left: 2px solid var(--accent-terracotta);
+  font-size: 0.78rem; font-style: italic; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere;
+}
+.cart-gift-flag { margin: 6px 0 0; font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.cart-gift-warning { margin: 6px 0 0; font-size: 0.74rem; color: var(--accent-terracotta); }
+
+/* Admin order page: gift box groups */
+.admin-gift-head td { background: #f6efe3; border-top: 2px solid #e3d2b4; }
+.admin-gift-head-inner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.admin-gift-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.admin-gift-name i { color: var(--accent-terracotta); font-size: 1.1rem; }
+.admin-gift-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; background: #fff; border: 1px solid #e3d2b4; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.admin-gift-note { margin: 8px 0 0; font-size: 0.82rem; font-style: italic; white-space: pre-line; overflow-wrap: anywhere; }
+.admin-gift-note.is-empty { color: var(--text-muted); }
+.admin-gift-row td:first-child { box-shadow: inset 3px 0 0 #e3d2b4; }

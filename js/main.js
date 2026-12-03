@@ -245,6 +245,123 @@
     });
   });
 
+  // ---------- Gift box builder ----------
+  // Adding, removing, resizing and starting over are sent in the background: the server saves the step,
+  // we fetch the updated page and swap in just the parts that changed, so the shopper stays where they are.
+  // Without JavaScript every button is a normal form, so the builder still works.
+  const giftPage = $('#giftBoxPage');
+  if (giftPage) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // "Close the box" first plays the lid + note animation; pressing it again ("Add box to bag") submits normally.
+    const initFinish = () => {
+      const giftStage = $('#gbStage');
+      const giftForm = $('#gbFinishForm');
+      if (!giftStage || !giftForm) return;
+      const message = $('#gbMessage');
+      const noteText = $('#gbNoteText');
+      const counter = $('#gbNoteCount');
+      const closeBtn = $('#gbCloseBtn');
+      const reopenBtn = $('#gbReopenBtn');
+
+      const syncNote = () => {
+        const text = message.value.trim();
+        noteText.textContent = text !== '' ? text : noteText.dataset.empty;
+        if (counter) counter.textContent = message.value.length;
+      };
+      message.addEventListener('input', syncNote);
+
+      const setClosed = (closed) => {
+        giftStage.classList.toggle('is-closed', closed);
+        closeBtn.textContent = closed ? closeBtn.dataset.bagLabel : closeBtn.dataset.closeLabel;
+        reopenBtn.hidden = !closed;
+      };
+
+      giftForm.addEventListener('submit', (e) => {
+        if (giftStage.classList.contains('is-closed')) return; // second press: add to bag
+        e.preventDefault();
+        syncNote();
+        if (window.innerWidth <= 900) giftStage.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        closeBtn.disabled = true;
+        setClosed(true);
+        setTimeout(() => { closeBtn.disabled = false; }, reduceMotion ? 0 : 1300);
+      });
+      reopenBtn.addEventListener('click', () => setClosed(false));
+    };
+    initFinish();
+
+    // Copy the changed parts of a freshly rendered gift page into this one.
+    const applyGiftPage = (html) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const freshPage = doc.getElementById('giftBoxPage');
+      if (!freshPage) return false;
+
+      const panel = $('#giftBoxPanel');
+      const freshPanel = doc.getElementById('giftBoxPanel');
+      if (panel && freshPanel) {
+        panel.replaceWith(freshPanel);
+        [['.gb-steps'], ['.gb-picker-head .gb-h2']].forEach(([sel]) => {
+          const here = $(sel, giftPage);
+          const there = freshPage.querySelector(sel);
+          if (here && there) here.replaceWith(there);
+        });
+        // Add buttons change between "Add to box", "Box is full" and "Sold out"; the shopper's chosen
+        // colour and size in each card are left alone.
+        $$('.gb-product', giftPage).forEach((card) => {
+          const id = card.querySelector('input[name="product_id"]').value;
+          const freshCard = freshPage.querySelector('.gb-product input[name="product_id"][value="' + id + '"]');
+          const freshBtn = freshCard && freshCard.form ? freshCard.form.querySelector('.gb-add-btn') : null;
+          const btn = card.querySelector('.gb-add-btn');
+          if (btn && freshBtn) btn.replaceWith(freshBtn);
+        });
+      } else {
+        // Moving between "choose a box" and "fill it": the layout itself changes, so swap the whole page.
+        giftPage.innerHTML = freshPage.innerHTML;
+        window.scrollTo({ top: giftPage.offsetTop - 20, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+      initFinish();
+
+      // Show the toasts the server set for this step.
+      const flashScript = Array.from(doc.scripts).find((sc) => sc.textContent.includes('CY_FLASHES'));
+      if (flashScript) {
+        const match = flashScript.textContent.match(/CY_FLASHES = (\[.*?\]);/s);
+        if (match) {
+          try { JSON.parse(match[1]).forEach((f) => showToast(f.message, f.type)); } catch (err) { /* ignore */ }
+        }
+      }
+      return true;
+    };
+
+    giftPage.addEventListener('submit', async (e) => {
+      const form = e.target;
+      const op = form.querySelector('input[name="op"]');
+      if (!op || op.value === 'finish' || !form.action.includes('gift_box_action')) return;
+      e.preventDefault();
+
+      const button = e.submitter || form.querySelector('button[type="submit"]');
+      if (button && button.dataset.confirmReset && !window.confirm(button.dataset.confirmReset)) return;
+      if (giftPage.classList.contains('is-busy')) return;
+
+      giftPage.classList.add('is-busy');
+      if (button) button.disabled = true;
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'fetch' },
+        });
+        // The action redirects back to the gift page; fetch follows it and returns that page.
+        if (!res.ok || !applyGiftPage(await res.text())) window.location.href = res.url;
+      } catch (err) {
+        form.submit(); // network trouble: fall back to a normal page load
+      } finally {
+        giftPage.classList.remove('is-busy');
+        if (button && document.body.contains(button)) button.disabled = false;
+      }
+    });
+  }
+
   // ---------- Confirm before destructive actions ----------
   $$('form.js-confirm').forEach((form) => {
     form.addEventListener('submit', (e) => {

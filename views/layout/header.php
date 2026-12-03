@@ -3,7 +3,8 @@
  * Shared page header (View layout). Include after core.php.
  * Optional variables set by the page before including:
  *   $pageTitle  - text for <title>
- *   $activeNav  - 'home' | 'shop' | 'about' | 'contact'
+ *   $activeNav  - 'home' | 'shop' | 'gift' | 'about' | 'contact'
+ *   $pageCss    - extra stylesheets for this page only, e.g. ['css/giftbox.css']
  *   $bodyClass  - extra class on <body>
  */
 require_once APP_ROOT . '/controllers/CartController.php';
@@ -11,6 +12,7 @@ require_once APP_ROOT . '/controllers/CartController.php';
 $pageTitle = $pageTitle ?? 'Coloured Yarns and More | Handmade African Fashion & Accessories';
 $activeNav = $activeNav ?? '';
 $bodyClass = $bodyClass ?? '';
+$pageCss = $pageCss ?? [];
 
 $cartCtrl = new CartController();
 $shopperId = current_customer_id();
@@ -33,10 +35,13 @@ function nav_active(string $name, string $active): string
   <title><?= e($pageTitle) ?></title>
   <meta name="description" content="Coloured Yarns and More - handmade everyday and occasion wear that blends African prints with modern tailoring, made in Accra, Ghana." />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="<?= url('css/style.css') ?>" />
-  <link rel="stylesheet" href="<?= url('css/additions.css') ?>" />
-  <link rel="stylesheet" href="<?= url('css/auth.css') ?>" />
-  <link rel="stylesheet" href="<?= url('css/shop.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/style.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/additions.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/auth.css') ?>" />
+  <link rel="stylesheet" href="<?= asset('css/shop.css') ?>" />
+  <?php foreach ($pageCss as $css): ?>
+    <link rel="stylesheet" href="<?= asset($css) ?>" />
+  <?php endforeach; ?>
 </head>
 <body class="<?= e($bodyClass) ?>" data-base-url="<?= e(BASE_URL) ?>">
 
@@ -54,6 +59,7 @@ function nav_active(string $name, string $active): string
       <nav class="nav-menu">
         <a href="<?= url('index.php') ?>" class="nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
         <a href="<?= url('views/all_products.php') ?>" class="nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
+        <a href="<?= url('views/gift_box.php') ?>" class="nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link<?= nav_active('about', $activeNav) ?>">About</a>
         <?php endif; ?>

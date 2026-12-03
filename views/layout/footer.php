@@ -3,12 +3,11 @@
  * Shared page footer (View layout): site footer, cart drawer, mobile menu, toasts and scripts.
  * Uses $cartItems from header.php.
  */
-$cartSubtotal = 0.0;
-foreach ($cartItems as $line) {
-    $cartSubtotal += $line['qty'] * $line['product_price'];
-}
+$bag = CartController::summarize($cartItems);
+$cartSubtotal = $bag['subtotal'];          // pieces + gift wrapping
+$deliveryBase = $bag['items_subtotal'];    // free delivery is worked out on the pieces only
 $cartOpen = ($_GET['cart'] ?? '') === 'open';
-$progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOLD) * 100) : 0;
+$progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOLD) * 100) : 0;
 ?>
   </div> <!-- /storefrontView -->
 
@@ -88,12 +87,12 @@ $progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOL
 
     <div class="drawer-body">
       <div class="cart-shipping-bar">
-        <?php if ($cartSubtotal <= 0): ?>
+        <?php if ($deliveryBase <= 0): ?>
           <p class="shipping-bar-text">Add items to see your delivery savings.</p>
-        <?php elseif ($cartSubtotal >= FREE_DELIVERY_THRESHOLD): ?>
+        <?php elseif ($deliveryBase >= FREE_DELIVERY_THRESHOLD): ?>
           <p class="shipping-bar-text">Congratulations! You qualify for <span>free local delivery in Ghana</span>.</p>
         <?php else: ?>
-          <p class="shipping-bar-text">You are <span><?= money(FREE_DELIVERY_THRESHOLD - $cartSubtotal) ?></span> away from free local delivery in Ghana.</p>
+          <p class="shipping-bar-text">You are <span><?= money(FREE_DELIVERY_THRESHOLD - $deliveryBase) ?></span> away from free local delivery in Ghana.</p>
         <?php endif; ?>
         <div class="shipping-bar-track">
           <div class="shipping-bar-progress" style="width: <?= round($progress, 1) ?>%;"></div>
@@ -108,7 +107,10 @@ $progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOL
             <a class="btn btn-secondary" href="<?= url('views/all_products.php') ?>" style="margin-top: 20px;">Start Shopping</a>
           </div>
         <?php else: ?>
-          <?php foreach ($cartItems as $line): ?>
+          <?php foreach ($bag['boxes'] as $giftBox): ?>
+            <?php require __DIR__ . '/cart_gift_box.php'; ?>
+          <?php endforeach; ?>
+          <?php foreach ($bag['lines'] as $line): ?>
             <div class="cart-item">
               <img src="<?= e(product_img($line['product_image'])) ?>" alt="<?= e($line['product_title']) ?>" class="cart-item-img" />
               <div class="cart-item-info">
@@ -153,8 +155,14 @@ $progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOL
     <div class="drawer-footer">
       <div class="cart-summary-row">
         <span>Subtotal</span>
-        <span><?= money($cartSubtotal) ?></span>
+        <span><?= money($bag['items_subtotal']) ?></span>
       </div>
+      <?php if ($bag['boxes']): ?>
+        <div class="cart-summary-row">
+          <span>Gift wrapping</span>
+          <span><?= $bag['wrap_total'] > 0 ? money($bag['wrap_total']) : 'Free' ?></span>
+        </div>
+      <?php endif; ?>
       <div class="cart-summary-row">
         <span>Local Delivery</span>
         <span>Calculated at checkout</span>
@@ -184,6 +192,7 @@ $progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOL
       <nav style="display: flex; flex-direction: column; gap: 24px;">
         <a href="<?= url('index.php') ?>" class="nav-link mobile-nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
         <a href="<?= url('views/all_products.php') ?>" class="nav-link mobile-nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
+        <a href="<?= url('views/gift_box.php') ?>" class="nav-link mobile-nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link mobile-nav-link<?= nav_active('about', $activeNav) ?>">About</a>
         <?php endif; ?>
@@ -199,8 +208,8 @@ $progress = $cartSubtotal > 0 ? min(100, ($cartSubtotal / FREE_DELIVERY_THRESHOL
 
   <div id="toastContainer" class="toast-container"></div>
   <script>window.CY_FLASHES = <?= json_encode(take_flashes(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
-  <script src="<?= url('js/validate.js') ?>"></script>
-  <script src="<?= url('js/main.js') ?>"></script>
+  <script src="<?= asset('js/validate.js') ?>"></script>
+  <script src="<?= asset('js/main.js') ?>"></script>
   <?php clear_old(); ?>
 </body>
 </html>

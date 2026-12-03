@@ -20,6 +20,7 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 | Cart | Add (quick add + product page), merge same item, stock cap, +/-, remove, cart drawer, free-delivery bar | CartClass, CartController, *_cart_action.php | Tasks 11-12, F5 |
 | | Guest cart by IP, moved to the account on login | CartController::mergeGuestData | Task 11 |
 | | Wishlist (guests and customers) | wishlist.php, wishlist_action.php | F5 |
+| | Gift box builder: Small / Medium / Large box, fill it, note on the lid, added to the bag as one item | gift_box.php, gift_box_action.php, GiftBoxController | F7 |
 | Checkout | Delivery step, payment step (MoMo details / card), order saved as **pending**, stock reduced, order page | checkout.php, checkout_action.php, OrderClass | Task 13 (partial), F5 |
 | Admin | Login by user_role = 1, `require_admin()` on every admin page and action | core/core.php | Task 4, F18 |
 | | Dashboard: revenue (24 h), pending orders, low-stock alerts | admin/dashboard.php | F13 |
@@ -38,7 +39,7 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 
 ### Lab requirements (needed for marks)
 - [ ] Task 5-6: brands - add / edit (plan: use **fabrics** as the lab's brands)
-- [ ] Task 7-8: categories - add / edit page (categories are only seeded now)
+- [x] Task 7-8: categories - add / rename / delete (views/admin/categories.php)
 - [ ] Task 10: sidebar of categories and brands/fabrics
 - [ ] Task 13: Paystack payment with server-side verification; mark orders paid
 - [ ] Task 13: invoice / receipt page and confirmation email
@@ -46,9 +47,9 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 
 ### Business plan features
 - [ ] F1 password reset by email
-- [ ] F4 made-to-measure: saved measurement profiles
+- [ ] F4 custom orders: customers request a made-to-order piece (details to be confirmed with the owner)
 - [ ] F6 PayPal for buyers abroad
-- [ ] F7 gift box builder
+- [x] F7 gift box builder (views/gift_box.php). Wrapping price still to decide: GIFT_WRAP_FEE in core/core.php
 - [ ] F8 group orders
 - [ ] F9 sewing stages with photos (customer tracking)
 - [ ] F10 Know your cloth: fabric cards (name, origin, meaning)

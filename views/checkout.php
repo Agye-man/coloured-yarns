@@ -12,11 +12,8 @@ if (!$items) {
     redirect('views/all_products.php');
 }
 
-$subtotal = 0.0;
-foreach ($items as $item) {
-    $subtotal += $item['qty'] * $item['product_price'];
-}
-$deliveryFee = CartController::deliveryFee($subtotal);
+$bag = CartController::summarize($items);
+$deliveryFee = CartController::deliveryFee($bag['items_subtotal']);
 
 // Pre-fill from the customer's profile when logged in, or from the last attempt.
 $me = is_logged_in() ? (new CustomerController())->getCustomer((int) current_customer_id()) : null;
@@ -159,7 +156,24 @@ require __DIR__ . '/layout/header.php';
     <aside class="checkout-summary-column">
       <h2 class="checkout-summary-title">Order Summary</h2>
       <div class="checkout-order-items">
-        <?php foreach ($items as $item): ?>
+        <?php foreach ($bag['boxes'] as $giftBox): ?>
+          <div class="checkout-order-item">
+            <div class="order-gift-thumb" aria-hidden="true"><i class="ri-gift-2-line"></i></div>
+            <div class="checkout-order-details">
+              <h4 class="checkout-order-name"><?= e($giftBox['name']) ?></h4>
+              <ul class="cart-gift-pieces">
+                <?php foreach ($giftBox['items'] as $piece): ?>
+                  <li><?= e($piece['product_title']) ?> <span><?= $piece['color_name'] ? e($piece['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span></li>
+                <?php endforeach; ?>
+              </ul>
+              <?php if ($giftBox['message'] !== ''): ?>
+                <p class="cart-gift-note">&ldquo;<?= e($giftBox['message']) ?>&rdquo;</p>
+              <?php endif; ?>
+            </div>
+            <span class="checkout-order-price"><?= money($giftBox['items_total']) ?></span>
+          </div>
+        <?php endforeach; ?>
+        <?php foreach ($bag['lines'] as $item): ?>
           <div class="checkout-order-item">
             <img src="<?= e(product_img($item['product_image'])) ?>" alt="<?= e($item['product_title']) ?>" class="checkout-order-img" />
             <div class="checkout-order-details">
@@ -174,15 +188,21 @@ require __DIR__ . '/layout/header.php';
       <div class="checkout-summary-box">
         <div class="checkout-summary-item">
           <span>Subtotal</span>
-          <span><?= money($subtotal) ?></span>
+          <span><?= money($bag['items_subtotal']) ?></span>
         </div>
+        <?php if ($bag['boxes']): ?>
+          <div class="checkout-summary-item">
+            <span>Gift wrapping</span>
+            <span><?= $bag['wrap_total'] > 0 ? money($bag['wrap_total']) : 'Free' ?></span>
+          </div>
+        <?php endif; ?>
         <div class="checkout-summary-item">
           <span>Delivery</span>
           <span><?= $deliveryFee > 0 ? money($deliveryFee) : 'FREE' ?></span>
         </div>
         <div class="checkout-summary-item total">
           <span>Total Due</span>
-          <span><?= money($subtotal + $deliveryFee) ?></span>
+          <span><?= money($bag['subtotal'] + $deliveryFee) ?></span>
         </div>
       </div>
     </aside>

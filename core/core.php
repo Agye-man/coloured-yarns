@@ -34,6 +34,13 @@ define('CURRENCY_SYMBOL', '$');
 define('FREE_DELIVERY_THRESHOLD', 150.00);
 define('DELIVERY_FEE', 10.00);
 define('LOW_STOCK_LIMIT', 5);
+// The category behind the shop's "Accessories" tab. Matched by id, so the category can be renamed safely.
+define('ACCESSORIES_CAT_ID', 4);
+
+// Gift boxes: sizes offered (pieces => name) and the wrapping fee per box. 0 shows as "Free".
+define('GIFT_BOX_SIZES', [2 => 'Small', 3 => 'Medium', 4 => 'Large']);
+define('GIFT_WRAP_FEE', 0.00);
+define('GIFT_NOTE_MAX', 200);
 define('DELIVERY_REGIONS', [
     'Accra Metro'      => 'Accra Metro (Greater Accra)',
     'Tema / Lashibi'   => 'Tema / Lashibi (Greater Accra)',
@@ -58,6 +65,13 @@ function e($value): string
 function url(string $path = ''): string
 {
     return BASE_URL . ltrim($path, '/');
+}
+
+/** URL of a CSS/JS file with its last-changed time, so browsers fetch the new copy after every edit. */
+function asset(string $path): string
+{
+    $file = APP_ROOT . '/' . ltrim($path, '/');
+    return url($path) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
 function product_img(?string $file): string

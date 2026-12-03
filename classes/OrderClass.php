@@ -13,7 +13,8 @@ class OrderClass extends Database
      * insert the order, copy each cart line into orderdetails, reduce stock, empty the cart.
      *
      * $o keys: ship_name, ship_phone, ship_region, ship_address, ship_notes, payment_method,
-     *          momo_provider, momo_number, subtotal, delivery_fee, total
+     *          momo_provider, momo_number, subtotal, gift_wrap_total, delivery_fee, total
+     * Gift box rows (box_id set) keep their box on the order line, and the box is linked to the order.
      * $items: rows from CartClass::getCartItems()
      *
      * @return array{order_id:int, order_ref:string}
@@ -28,12 +29,12 @@ class OrderClass extends Database
 
             $this->execute(
                 'INSERT INTO orders (customer_id, invoice_no, order_ref, order_status, ship_name, ship_phone, ship_region, ship_address,
-                                     ship_notes, payment_method, momo_provider, momo_number, subtotal, delivery_fee, total)
-                 VALUES (?, ?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                'iisssssssssddd',
+                                     ship_notes, payment_method, momo_provider, momo_number, subtotal, gift_wrap_total, delivery_fee, total)
+                 VALUES (?, ?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                'iisssssssssdddd',
                 [$customerId, $invoiceNo, $ref, $o['ship_name'], $o['ship_phone'], $o['ship_region'], $o['ship_address'],
                  $o['ship_notes'], $o['payment_method'], $o['momo_provider'], $o['momo_number'],
-                 $o['subtotal'], $o['delivery_fee'], $o['total']]
+                 $o['subtotal'], $o['gift_wrap_total'], $o['delivery_fee'], $o['total']]
             );
             $orderId = $this->lastId();
 
@@ -47,11 +48,20 @@ class OrderClass extends Database
                 }
 
                 $this->execute(
-                    'INSERT INTO orderdetails (order_id, product_id, product_title, product_image, size, color_name, color_hex, unit_price, qty)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    'iisssssdi',
+                    'INSERT INTO orderdetails (order_id, product_id, product_title, product_image, size, color_name, color_hex, unit_price, qty, gift_box_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    'iisssssdii',
                     [$orderId, $item['p_id'], $item['product_title'], $item['product_image'], $item['size'],
-                     $item['color_name'], $item['color_hex'], $item['product_price'], $item['qty']]
+                     $item['color_name'], $item['color_hex'], $item['product_price'], $item['qty'], $item['box_id'] ?? null]
+                );
+            }
+
+            $boxIds = array_values(array_unique(array_filter(array_map('intval', array_column($items, 'box_id')))));
+            if ($boxIds) {
+                $marks = implode(',', array_fill(0, count($boxIds), '?'));
+                $this->execute(
+                    "UPDATE gift_boxes SET order_id = ? WHERE box_id IN ($marks)",
+                    'i' . str_repeat('i', count($boxIds)), array_merge([$orderId], $boxIds)
                 );
             }
 
@@ -91,6 +101,11 @@ class OrderClass extends Database
     public function getOrderItems(int $orderId): array
     {
         return $this->fetchAll('SELECT * FROM orderdetails WHERE order_id = ? ORDER BY detail_id', 'i', [$orderId]);
+    }
+
+    public function getOrderGiftBoxes(int $orderId): array
+    {
+        return $this->fetchAll('SELECT * FROM gift_boxes WHERE order_id = ? ORDER BY box_id', 'i', [$orderId]);
     }
 
     public function getOrdersByCustomer(int $customerId): array
