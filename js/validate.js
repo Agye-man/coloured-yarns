@@ -150,6 +150,9 @@
     }
 
     // Stop double submits and show that something is happening.
+    // Skip it when another script already stopped this submit (e.g. the gift box closing animation,
+    // or steps the gift box sends in the background).
+    if (e.defaultPrevented) return;
     const button = form.querySelector('button[type="submit"]:not(.qty-btn):not(.size-btn)');
     if (button && !form.classList.contains('inline-form')) {
       button.dataset.label = button.textContent;

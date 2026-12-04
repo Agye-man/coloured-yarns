@@ -193,6 +193,7 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
         <a href="<?= url('index.php') ?>" class="nav-link mobile-nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
         <a href="<?= url('views/all_products.php') ?>" class="nav-link mobile-nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
         <a href="<?= url('views/gift_box.php') ?>" class="nav-link mobile-nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
+        <a href="<?= url('views/wishlist.php') ?>" class="nav-link mobile-nav-link">Wishlist</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link mobile-nav-link<?= nav_active('about', $activeNav) ?>">About</a>
         <?php endif; ?>

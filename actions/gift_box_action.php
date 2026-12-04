@@ -4,8 +4,9 @@
  *   size    - choose / change the box size
  *   add     - put a product (with its size and colour) in the next free space
  *   remove  - take the piece at "index" out
- *   reset   - empty the box and start again
- *   finish  - box closed: save the note and put the whole box in the bag
+ *   clear   - take every piece out, keep the box size
+ *   reset   - empty the box and go back to choosing a size
+ *   finish  - step 2 done: save names + note, put the whole box in the bag, go to checkout
  */
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/GiftBoxController.php';
@@ -32,19 +33,31 @@ switch ($op) {
         $ctrl->removeItem((int) ($_POST['index'] ?? -1));
         $result = ['type' => '', 'message' => ''];
         break;
+    case 'clear':
+        $ctrl->clearItems();
+        $result = ['type' => 'info', 'message' => 'Your box is empty again.'];
+        break;
     case 'reset':
         $ctrl->startOver();
         $result = ['type' => 'info', 'message' => 'Your box has been emptied.'];
         break;
     case 'finish':
         $message = (string) ($_POST['gift_message'] ?? '');
-        $result = $ctrl->addToBag($message, !empty($_POST['hide_prices']), current_customer_id(), get_ip());
+        $to = (string) ($_POST['gift_to'] ?? '');
+        $from = (string) ($_POST['gift_from'] ?? '');
+        $result = $ctrl->addToBag($to, $from, $message, !empty($_POST['hide_prices']), current_customer_id(), get_ip());
         if ($result['type'] === 'success') {
             flash('success', $result['message']);
-            redirect('views/gift_box.php?cart=open');
+            redirect('views/checkout.php?box=' . (int) $result['box_id']); // step 3: just this box; guests sign in first and come back here
         }
-        keep_old(['gift_message' => GiftBoxController::cleanMessage($message), 'hide_prices' => empty($_POST['hide_prices']) ? '' : '1']);
-        break;
+        keep_old([
+            'gift_to'      => GiftBoxController::cleanName($to),
+            'gift_from'    => GiftBoxController::cleanName($from),
+            'gift_message' => GiftBoxController::cleanMessage($message),
+            'hide_prices'  => empty($_POST['hide_prices']) ? '' : '1',
+        ]);
+        flash($result['type'], $result['message']);
+        redirect('views/gift_box.php' . ($ctrl->getBox()['full'] ? '?step=note' : ''));
     default:
         $result = ['type' => 'error', 'message' => 'Something went wrong. Please try again.'];
 }

@@ -49,7 +49,7 @@ class CartClass extends Database
         return $this->fetchAll(
             "SELECT cart.*, products.product_title, products.product_price, products.product_image, products.product_stock,
                     product_colors.color_name, product_colors.color_hex,
-                    gift_boxes.box_size, gift_boxes.gift_message, gift_boxes.hide_prices, gift_boxes.wrap_fee
+                    gift_boxes.box_size, gift_boxes.gift_to, gift_boxes.gift_from, gift_boxes.gift_message, gift_boxes.hide_prices, gift_boxes.wrap_fee
              FROM cart
              JOIN products ON cart.p_id = products.product_id
              LEFT JOIN product_colors ON product_colors.color_id = cart.color_id
@@ -111,13 +111,13 @@ class CartClass extends Database
      * Put a finished gift box in the cart: one gift_boxes row plus one cart row per piece, all or nothing.
      * $pieces: list of ['p_id' => int, 'size' => string, 'color_id' => int|null]
      */
-    public function addGiftBox(int $size, ?string $message, bool $hidePrices, float $wrapFee, array $pieces, ?int $customerId, string $ip): int
+    public function addGiftBox(int $size, ?string $to, ?string $from, ?string $message, bool $hidePrices, float $wrapFee, array $pieces, ?int $customerId, string $ip): int
     {
         $this->conn->begin_transaction();
         try {
             $this->execute(
-                'INSERT INTO gift_boxes (c_id, ip_add, box_size, gift_message, hide_prices, wrap_fee) VALUES (?, ?, ?, ?, ?, ?)',
-                'isisid', [$customerId, $ip, $size, $message, $hidePrices ? 1 : 0, $wrapFee]
+                'INSERT INTO gift_boxes (c_id, ip_add, box_size, gift_to, gift_from, gift_message, hide_prices, wrap_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                'isisssid', [$customerId, $ip, $size, $to, $from, $message, $hidePrices ? 1 : 0, $wrapFee]
             );
             $boxId = $this->lastId();
             foreach ($pieces as $piece) {

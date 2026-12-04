@@ -141,14 +141,16 @@ CREATE TABLE orderdetails (
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
--- Gift boxes (F7): same as database/migrations/001_gift_boxes.sql
+-- Gift boxes (F7): same as database/migrations/001 + 002
 -- ------------------------------------------------------------
 CREATE TABLE gift_boxes (
     box_id        INT AUTO_INCREMENT PRIMARY KEY,
     c_id          INT NULL,
     ip_add        VARCHAR(50) NOT NULL,
     box_size      TINYINT NOT NULL,                 -- 2, 3 or 4 pieces
-    gift_message  VARCHAR(200) NULL,                -- written on the note on the lid
+    gift_to       VARCHAR(40) NULL,                 -- "To" name on the tag on the lid
+    gift_from     VARCHAR(40) NULL,                 -- "From" name on the tag
+    gift_message  VARCHAR(500) NULL,                -- note printed and placed inside the box
     hide_prices   TINYINT(1) NOT NULL DEFAULT 0,    -- 1 = no prices inside the box
     wrap_fee      DECIMAL(10,2) NOT NULL DEFAULT 0, -- fee at the time it was made
     order_id      INT NULL,                         -- set when the box is ordered

@@ -17,12 +17,13 @@ $data = [
     'momo_number'    => post_str('momo_number', 20),
 ];
 
-$result = (new OrderController())->placeOrder($data, current_customer_id(), get_ip());
+$boxId = int_param($_POST, 'box_id');
+$result = (new OrderController())->placeOrder($data, current_customer_id(), get_ip(), $boxId);
 
 if (!$result['success']) {
     keep_old($data);
     flash('error', $result['error']);
-    redirect('views/checkout.php');
+    redirect('views/checkout.php' . ($boxId > 0 ? '?box=' . $boxId : ''));
 }
 
 clear_old();

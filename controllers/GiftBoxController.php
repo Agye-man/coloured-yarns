@@ -92,6 +92,13 @@ class GiftBoxController
         $_SESSION['gift_box'] = ['size' => null, 'items' => []];
     }
 
+    /** Take every piece out but keep the chosen box size. */
+    public function clearItems(): void
+    {
+        $draft = &$this->draft();
+        $draft['items'] = [];
+    }
+
     /**
      * The box as the page shows it: size and each piece with its product details.
      * Pieces whose product was deleted since are dropped.
@@ -139,7 +146,14 @@ class GiftBoxController
         ];
     }
 
-    /** Clean a gift note: one line breaks style, no control characters, trimmed to the limit. */
+    /** Clean a "To" / "From" name for the tag: one line, no control characters, trimmed to the limit. */
+    public static function cleanName(string $name): string
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/\p{C}/u', '', $name)));
+        return mb_substr($name, 0, GIFT_NAME_MAX);
+    }
+
+    /** Clean a gift note: keeps line breaks, no control characters, trimmed to the limit. */
     public static function cleanMessage(string $message): string
     {
         $message = (string) preg_replace('/[^\P{C}\n]/u', '', str_replace("\r", '', $message));
@@ -148,7 +162,7 @@ class GiftBoxController
     }
 
     /** Put the finished box in the bag. Every piece is checked again against today's products and stock. */
-    public function addToBag(string $message, bool $hidePrices, ?int $customerId, string $ip): array
+    public function addToBag(string $to, string $from, string $message, bool $hidePrices, ?int $customerId, string $ip): array
     {
         $box = $this->getBox();
         if (!$box['full']) {
@@ -167,8 +181,12 @@ class GiftBoxController
         }
 
         $message = self::cleanMessage($message);
-        $this->cart->addGiftBox(
+        $to = self::cleanName($to);
+        $from = self::cleanName($from);
+        $boxId = $this->cart->addGiftBox(
             (int) $box['size'],
+            $to === '' ? null : $to,
+            $from === '' ? null : $from,
             $message === '' ? null : $message,
             $hidePrices,
             (float) GIFT_WRAP_FEE,
@@ -177,6 +195,6 @@ class GiftBoxController
             $ip
         );
         $this->startOver();
-        return self::result('success', 'Your ' . $box['name'] . ' is wrapped and in your bag.');
+        return self::result('success', 'Your ' . $box['name'] . ' is wrapped and ready for checkout.') + ['box_id' => $boxId];
     }
 }

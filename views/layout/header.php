@@ -46,6 +46,11 @@ function nav_active(string $name, string $active): string
 <body class="<?= e($bodyClass) ?>" data-base-url="<?= e(BASE_URL) ?>">
 
   <header class="header" id="mainHeader">
+    <form class="mobile-search-bar" id="mobileSearchBar" action="<?= url('views/search_results.php') ?>" method="GET" role="search" hidden>
+      <i class="ri-search-line" aria-hidden="true"></i>
+      <input type="search" name="q" value="<?= e($searchQuery) ?>" placeholder="What are you looking for?" maxlength="100" required aria-label="Search products" />
+      <button type="button" class="mobile-search-close" id="mobileSearchClose" aria-label="Close search"><i class="ri-close-line"></i></button>
+    </form>
     <div class="container header-container">
 
       <div class="menu-toggle" id="menuToggleBtn">
@@ -74,7 +79,12 @@ function nav_active(string $name, string $active): string
           <input type="search" name="q" value="<?= e($searchQuery) ?>" placeholder="What are you looking for?" maxlength="100" required aria-label="Search products" />
         </form>
 
-        <a href="<?= url('views/wishlist.php') ?>" class="header-icon-link" id="wishlistToggleBtn" title="Wishlist">
+        <!-- Phones / tablets: the search box above is hidden, so a magnifier opens one under the header -->
+        <button type="button" class="header-icon-link header-search-toggle" id="mobileSearchToggle" aria-label="Search" aria-controls="mobileSearchBar" aria-expanded="false">
+          <i class="ri-search-line"></i>
+        </button>
+
+        <a href="<?= url('views/wishlist.php') ?>" class="header-icon-link header-wishlist-link" id="wishlistToggleBtn" title="Wishlist">
           <i class="<?= $wishlistIds ? 'ri-heart-fill' : 'ri-heart-line' ?>"></i>
         </a>
 

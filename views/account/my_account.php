@@ -3,14 +3,31 @@ require_once __DIR__ . '/../../core/core.php';
 require_login();
 require_once APP_ROOT . '/controllers/CustomerController.php';
 require_once APP_ROOT . '/controllers/OrderController.php';
+require_once APP_ROOT . '/controllers/CartController.php';
 
 $me = (new CustomerController())->getCustomer((int) current_customer_id());
 if ($me === null) {
     redirect('logout.php');
 }
-$orders = (new OrderController())->getCustomerOrders((int) $me['customer_id']);
+$orderCtrl = new OrderController();
+$orders = $orderCtrl->getCustomerOrders((int) $me['customer_id']);
 [$firstName, $lastName] = CustomerController::splitName($me['customer_name']);
-$tab = ($_GET['tab'] ?? '') === 'orders' ? 'orders' : 'profile';
+$tab = in_array($_GET['tab'] ?? '', ['orders', 'gifts'], true) ? $_GET['tab'] : 'profile';
+
+// My gift boxes: ones still in the bag (not paid yet) and ones already ordered.
+$unpaidBoxes = $tab === 'gifts'
+    ? array_values(CartController::summarize((new CartController())->getCartItems((int) $me['customer_id'], get_ip()))['boxes'])
+    : [];
+$orderedBoxes = $tab === 'gifts' ? $orderCtrl->getCustomerGiftBoxes((int) $me['customer_id']) : [];
+
+/** "For Ama · From Kofi" line for a gift box, or '' when neither name was given. */
+function gift_names(array $box): string
+{
+    $parts = [];
+    if ($box['to'] !== '') $parts[] = 'For ' . $box['to'];
+    if ($box['from'] !== '') $parts[] = 'From ' . $box['from'];
+    return implode(' · ', $parts);
+}
 
 $avatar = $me['customer_image']
     ? url('images/customers/' . $me['customer_image'])
@@ -54,6 +71,7 @@ require __DIR__ . '/../layout/header.php';
       <div class="profile-dashboard-tabs">
         <a class="profile-tab-btn<?= $tab === 'profile' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php') ?>">Profile Details</a>
         <a class="profile-tab-btn<?= $tab === 'orders' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=orders') ?>">Order History</a>
+        <a class="profile-tab-btn<?= $tab === 'gifts' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=gifts') ?>">My Gift Boxes</a>
       </div>
 
       <div class="profile-dashboard-divider"></div>
@@ -123,6 +141,74 @@ require __DIR__ . '/../layout/header.php';
                 <button type="submit" class="btn-minimal-primary-save">Save Changes</button>
               </div>
             </form>
+          </div>
+        <?php elseif ($tab === 'gifts'): ?>
+          <div class="profile-tab-panel active mgb" style="display: block;">
+            <div class="mgb-head">
+              <h3 class="profile-section-title">My Gift Boxes</h3>
+              <a class="mgb-new" href="<?= url('views/gift_box.php') ?>"><i class="ri-add-line"></i> Build a new box</a>
+            </div>
+            <div class="profile-section-divider"></div>
+
+            <?php if (!$unpaidBoxes && !$orderedBoxes): ?>
+              <p class="mgb-empty">You haven't made a gift box yet.</p>
+            <?php endif; ?>
+
+            <?php if ($unpaidBoxes): ?>
+              <h4 class="mgb-group">Not paid yet <span><?= count($unpaidBoxes) ?></span></h4>
+              <?php foreach ($unpaidBoxes as $box): ?>
+                <div class="mgb-card">
+                  <div class="mgb-thumbs">
+                    <?php foreach ($box['items'] as $piece): ?>
+                      <img src="<?= e(product_img($piece['product_image'])) ?>" alt="<?= e($piece['product_title']) ?>" />
+                    <?php endforeach; ?>
+                  </div>
+                  <div class="mgb-info">
+                    <div class="mgb-title-row">
+                      <span class="mgb-name"><?= e($box['name']) ?></span>
+                      <span class="mgb-badge mgb-badge-unpaid">Not paid</span>
+                    </div>
+                    <?php if (gift_names($box) !== ''): ?><p class="mgb-names"><i class="ri-price-tag-3-line"></i> <?= e(gift_names($box)) ?></p><?php endif; ?>
+                    <p class="mgb-pieces"><?= e(implode(', ', array_column($box['items'], 'product_title'))) ?></p>
+                    <div class="mgb-actions">
+                      <span class="mgb-total"><?= money($box['items_total'] + $box['wrap_fee']) ?></span>
+                      <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Remove this gift box?">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="cart_id" value="<?= (int) $box['first_cart_id'] ?>" />
+                        <input type="hidden" name="from" value="gifts" />
+                        <button type="submit" class="mgb-link">Remove</button>
+                      </form>
+                      <a class="mgb-pay" href="<?= url('views/checkout.php?box=' . (int) $box['box_id']) ?>">Checkout this box</a>
+                    </div>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
+
+            <?php if ($orderedBoxes): ?>
+              <h4 class="mgb-group">Ordered <span><?= count($orderedBoxes) ?></span></h4>
+              <?php foreach ($orderedBoxes as $box): ?>
+                <div class="mgb-card">
+                  <div class="mgb-thumbs">
+                    <?php foreach ($box['items'] as $piece): ?>
+                      <img src="<?= e(product_img($piece['product_image'])) ?>" alt="<?= e($piece['product_title']) ?>" />
+                    <?php endforeach; ?>
+                  </div>
+                  <div class="mgb-info">
+                    <div class="mgb-title-row">
+                      <span class="mgb-name"><?= e($box['name']) ?></span>
+                      <span class="mgb-badge" style="<?= $statusStyles[$box['order_status']] ?? '' ?>"><?= e($box['order_status']) ?></span>
+                    </div>
+                    <?php if (gift_names($box) !== ''): ?><p class="mgb-names"><i class="ri-price-tag-3-line"></i> <?= e(gift_names($box)) ?></p><?php endif; ?>
+                    <p class="mgb-pieces"><?= e(implode(', ', array_column($box['items'], 'product_title'))) ?></p>
+                    <div class="mgb-actions">
+                      <span class="mgb-total"><?= money($box['items_total']) ?></span>
+                      <a class="mgb-link" href="<?= url('views/order_success.php?ref=' . urlencode($box['order_ref'])) ?>">Order <?= e($box['order_ref']) ?> · <?= e(date('M j, Y', strtotime($box['order_date']))) ?></a>
+                    </div>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
           </div>
         <?php else: ?>
           <div class="profile-tab-panel active" style="display: block;">

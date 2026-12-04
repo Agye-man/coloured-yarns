@@ -85,10 +85,13 @@ require __DIR__ . '/../layout/admin_header.php';
                       <span class="admin-gift-badge"><i class="ri-eye-off-line"></i> No prices in the box</span>
                     <?php endif; ?>
                   </div>
+                  <p class="admin-gift-tag"><strong>Tag on the lid:</strong>
+                    <?= $gb['to'] !== '' ? 'For ' . e($gb['to']) : 'A Gift From Accra' ?> &middot; <?= $gb['from'] !== '' ? 'With love from ' . e($gb['from']) : 'With love' ?>
+                  </p>
                   <?php if ($gb['message'] !== ''): ?>
-                    <p class="admin-gift-note">Note on the lid: &ldquo;<?= e($gb['message']) ?>&rdquo;</p>
+                    <p class="admin-gift-note"><strong>Print and place inside the box:</strong> &ldquo;<?= e($gb['message']) ?>&rdquo;</p>
                   <?php else: ?>
-                    <p class="admin-gift-note is-empty">No note written.</p>
+                    <p class="admin-gift-note is-empty">No note to put inside.</p>
                   <?php endif; ?>
                 </td>
               </tr>

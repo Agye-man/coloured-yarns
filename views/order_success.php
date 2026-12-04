@@ -66,8 +66,11 @@ require __DIR__ . '/layout/header.php';
                   <li><?= e($piece['product_title']) ?> <span><?= $piece['color_name'] ? e($piece['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span></li>
                 <?php endforeach; ?>
               </ul>
+              <?php if ($giftBox['to'] !== '' || $giftBox['from'] !== ''): ?>
+                <p class="cart-gift-tag"><i class="ri-price-tag-3-line"></i> <?= $giftBox['to'] !== '' ? 'For ' . e($giftBox['to']) : '' ?><?= $giftBox['to'] !== '' && $giftBox['from'] !== '' ? ' · ' : '' ?><?= $giftBox['from'] !== '' ? 'From ' . e($giftBox['from']) : '' ?></p>
+              <?php endif; ?>
               <?php if ($giftBox['message'] !== ''): ?>
-                <p class="cart-gift-note">&ldquo;<?= e($giftBox['message']) ?>&rdquo;</p>
+                <p class="cart-gift-note"><span>Note inside:</span> &ldquo;<?= e($giftBox['message']) ?>&rdquo;</p>
               <?php endif; ?>
             </div>
             <span class="checkout-order-price"><?= money($giftBox['items_total']) ?></span>

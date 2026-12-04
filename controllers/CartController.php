@@ -111,6 +111,8 @@ class CartController
                     'box_id'      => $id,
                     'size'        => $size,
                     'name'        => (GIFT_BOX_SIZES[$size] ?? '') . ' Gift Box',
+                    'to'          => (string) ($item['gift_to'] ?? ''),
+                    'from'        => (string) ($item['gift_from'] ?? ''),
                     'message'     => (string) ($item['gift_message'] ?? ''),
                     'hide_prices' => (bool) $item['hide_prices'],
                     'wrap_fee'    => (float) $item['wrap_fee'],
@@ -135,6 +137,12 @@ class CartController
             'wrap_total'     => round($wrapTotal, 2),
             'subtotal'       => round($itemsSubtotal + $wrapTotal, 2),
         ];
+    }
+
+    /** Only the cart rows of one gift box (used when a single box is checked out on its own). */
+    public static function onlyBox(array $items, int $boxId): array
+    {
+        return array_values(array_filter($items, fn ($i) => (int) ($i['box_id'] ?? 0) === $boxId));
     }
 
     /** Free delivery over the threshold, otherwise the flat fee. */

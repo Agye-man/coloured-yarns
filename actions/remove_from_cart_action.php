@@ -12,4 +12,7 @@ if ($removed === 'box') {
 } elseif ($removed === 'item') {
     flash('info', 'Item removed from your bag.');
 }
+if (post_str('from', 10) === 'gifts') {
+    redirect('views/account/my_account.php?tab=gifts'); // removed from "My gift boxes"
+}
 redirect_back('views/all_products.php', 'cart=open');

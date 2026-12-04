@@ -65,11 +65,10 @@ class OrderClass extends Database
                 );
             }
 
-            if ($customerId !== null) {
-                $this->execute('DELETE FROM cart WHERE c_id = ?', 'i', [$customerId]);
-            } else {
-                $this->execute('DELETE FROM cart WHERE c_id IS NULL AND ip_add = ?', 's', [$ip]);
-            }
+            // Take only the ordered rows out of the bag (a single gift box can be checked out on its own).
+            $cartIds = array_map('intval', array_column($items, 'cart_id'));
+            $marks = implode(',', array_fill(0, count($cartIds), '?'));
+            $this->execute("DELETE FROM cart WHERE cart_id IN ($marks)", str_repeat('i', count($cartIds)), $cartIds);
 
             $this->conn->commit();
             return ['order_id' => $orderId, 'order_ref' => $ref];
@@ -106,6 +105,31 @@ class OrderClass extends Database
     public function getOrderGiftBoxes(int $orderId): array
     {
         return $this->fetchAll('SELECT * FROM gift_boxes WHERE order_id = ? ORDER BY box_id', 'i', [$orderId]);
+    }
+
+    /** Every gift box in this customer's orders, newest order first, with the order's reference, status and date. */
+    public function getGiftBoxesByCustomer(int $customerId): array
+    {
+        return $this->fetchAll(
+            'SELECT g.*, o.order_ref, o.order_status, o.order_date
+               FROM gift_boxes g JOIN orders o ON o.order_id = g.order_id
+              WHERE o.customer_id = ?
+              ORDER BY o.order_date DESC, g.box_id',
+            'i', [$customerId]
+        );
+    }
+
+    /** The ordered pieces of the given gift boxes. */
+    public function getGiftBoxPieces(array $boxIds): array
+    {
+        if (!$boxIds) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($boxIds), '?'));
+        return $this->fetchAll(
+            "SELECT * FROM orderdetails WHERE gift_box_id IN ($marks) ORDER BY detail_id",
+            str_repeat('i', count($boxIds)), array_map('intval', $boxIds)
+        );
     }
 
     public function getOrdersByCustomer(int $customerId): array

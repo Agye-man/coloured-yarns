@@ -61,6 +61,13 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 - [ ] F17 sales reports with CSV export
 - [ ] Lab extra: recommendations ("recently bought" / AI)
 
+### Content to fix before launch (from the customer-view check, 2026-12-04)
+- [ ] Test product #9 "Agyeman" is live in the shop, search and gift box picker - delete it or give it a real title and photo
+- [ ] Duplicate photos: "Eko Party Silk Kimono" uses the Osun Silk Wrap Dress photo; "Ankara Silk Wide-Leg Trousers" uses the Modern Ankara Jumpsuit photo
+- [ ] Footer contact details are placeholders: "Ring Road Central", info@colouredyarns.com, +233 20 000 0000
+- [ ] Footer social icons link to the Facebook / Instagram / TikTok home pages, not the shop's accounts
+- [ ] Home page quote is signed "Della Owusu, Creative Director" - use a real quote and name, or remove the name
+
 ### To confirm with the owner
 - Currency: prices show `$` (one setting, `CURRENCY_SYMBOL` in core/core.php) - switch to GH₵?
 - Delivery fee (now $10, free over $150) and delivery regions

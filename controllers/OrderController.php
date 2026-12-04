@@ -31,11 +31,19 @@ class OrderController
      * Check the checkout form and create the order from the cart.
      * Totals are always worked out here on the server, never taken from the browser.
      * $d keys: name, phone, region, address, notes, payment_method, momo_provider, momo_number
+     * $boxId > 0 orders just that gift box; 0 orders the whole bag.
      * @return array{success:bool, error?:string, order_ref?:string}
      */
-    public function placeOrder(array $d, ?int $customerId, string $ip): array
+    public function placeOrder(array $d, ?int $customerId, string $ip, int $boxId = 0): array
     {
         $items = $this->cart->getCartItems($customerId, $ip);
+        if ($boxId > 0) {
+            // Checking out one gift box on its own: the rest of the bag stays where it is.
+            $items = CartController::onlyBox($items, $boxId);
+            if (!$items) {
+                return ['success' => false, 'error' => 'That gift box is no longer in your bag.'];
+            }
+        }
         if (!$items) {
             return ['success' => false, 'error' => 'Your shopping bag is empty.'];
         }
@@ -123,6 +131,8 @@ class OrderController
             $boxes[(int) $b['box_id']] = [
                 'box_id'      => (int) $b['box_id'],
                 'name'        => (GIFT_BOX_SIZES[$size] ?? '') . ' Gift Box',
+                'to'          => (string) ($b['gift_to'] ?? ''),
+                'from'        => (string) ($b['gift_from'] ?? ''),
                 'message'     => (string) ($b['gift_message'] ?? ''),
                 'hide_prices' => (bool) $b['hide_prices'],
                 'wrap_fee'    => (float) $b['wrap_fee'],
@@ -141,6 +151,37 @@ class OrderController
             }
         }
         return ['lines' => $lines, 'boxes' => array_values($boxes)];
+    }
+
+    /**
+     * "My gift boxes": every box the customer has ordered, each with its pieces.
+     * (Boxes not checked out yet are still in the bag; the account page gets those from the cart.)
+     */
+    public function getCustomerGiftBoxes(int $customerId): array
+    {
+        $boxes = [];
+        foreach ($this->orders->getGiftBoxesByCustomer($customerId) as $row) {
+            $size = (int) $row['box_size'];
+            $boxes[(int) $row['box_id']] = [
+                'box_id'       => (int) $row['box_id'],
+                'name'         => (GIFT_BOX_SIZES[$size] ?? '') . ' Gift Box',
+                'size'         => $size,
+                'to'           => (string) ($row['gift_to'] ?? ''),
+                'from'         => (string) ($row['gift_from'] ?? ''),
+                'message'      => (string) ($row['gift_message'] ?? ''),
+                'order_ref'    => $row['order_ref'],
+                'order_status' => $row['order_status'],
+                'order_date'   => $row['order_date'],
+                'items'        => [],
+                'items_total'  => 0.0,
+            ];
+        }
+        foreach ($this->orders->getGiftBoxPieces(array_keys($boxes)) as $piece) {
+            $id = (int) $piece['gift_box_id'];
+            $boxes[$id]['items'][] = $piece;
+            $boxes[$id]['items_total'] += $piece['unit_price'] * $piece['qty'];
+        }
+        return array_values($boxes);
     }
 
     public function getCustomerOrders(int $customerId): array

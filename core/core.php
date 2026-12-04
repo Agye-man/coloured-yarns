@@ -40,7 +40,8 @@ define('ACCESSORIES_CAT_ID', 4);
 // Gift boxes: sizes offered (pieces => name) and the wrapping fee per box. 0 shows as "Free".
 define('GIFT_BOX_SIZES', [2 => 'Small', 3 => 'Medium', 4 => 'Large']);
 define('GIFT_WRAP_FEE', 0.00);
-define('GIFT_NOTE_MAX', 200);
+define('GIFT_NOTE_MAX', 500);   // note placed inside the box
+define('GIFT_NAME_MAX', 40);    // "To" and "From" names on the tag
 define('DELIVERY_REGIONS', [
     'Accra Metro'      => 'Accra Metro (Greater Accra)',
     'Tema / Lashibi'   => 'Tema / Lashibi (Greater Accra)',
@@ -244,7 +245,8 @@ function after_auth_url(): string
         return 'views/admin/dashboard.php';
     }
     if (str_starts_with($saved, url('views/checkout.php'))) {
-        return 'views/checkout.php';
+        // Keep "?box=N" when a single gift box was being checked out.
+        return preg_match('/[?&]box=(\d+)/', $saved, $m) ? 'views/checkout.php?box=' . $m[1] : 'views/checkout.php';
     }
     return 'index.php';
 }

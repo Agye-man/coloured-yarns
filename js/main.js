@@ -169,20 +169,62 @@
     if (modalBackdrop) modalBackdrop.addEventListener('click', () => toggleGuide(false));
   }
 
-  // ---------- Checkout steps ----------
+  // ---------- Mobile search (the header search box is hidden below 1150px) ----------
+  const mobileSearch = $('#mobileSearchBar');
+  const mobileSearchToggle = $('#mobileSearchToggle');
+  if (mobileSearch && mobileSearchToggle) {
+    const setSearch = (open) => {
+      mobileSearch.hidden = !open;
+      mobileSearchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) mobileSearch.querySelector('input').focus();
+    };
+    mobileSearchToggle.addEventListener('click', () => setSearch(mobileSearch.hidden));
+    bind('#mobileSearchClose', () => setSearch(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mobileSearch.hidden) setSearch(false); });
+  }
+
+  // ---------- Checkout: delivery, then payment (one page, accordion) ----------
+  // Delivery is open first and payment is locked below it. "Continue to Payment" checks the delivery
+  // fields, folds them into a short summary with an Edit button, and opens payment.
   const checkoutForm = $('#checkoutForm');
   if (checkoutForm) {
-    const goToStep = (step) => {
-      [1, 2].forEach((n) => {
-        $('#stepPanel' + n).classList.toggle('active', n === step);
-        $('#stepIndicator' + n).classList.toggle('active', n === step);
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    const delivery = $('#coDelivery');
+    const payment = $('#coPayment');
+    const summary = $('#coDeliverySummary');
+    const editBtn = $('#coEditDelivery');
+    const esc = (s) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    const fillSummary = () => {
+      const region = $('#checkoutRegion');
+      const regionText = region.selectedIndex > 0 ? region.options[region.selectedIndex].text : '';
+      const notes = $('#checkoutNotes').value.trim();
+      summary.innerHTML =
+        '<strong>' + esc($('#checkoutName').value.trim()) + '</strong>' +
+        '<span>' + esc($('#checkoutPhone').value.trim()) + '</span>' +
+        '<span>' + esc([$('#checkoutAddress').value.trim(), regionText].filter(Boolean).join(', ')) + '</span>' +
+        (notes ? '<span class="co-done-note">Rider: ' + esc(notes) + '</span>' : '');
     };
+
+    const showPayment = (open, scroll) => {
+      if (open) fillSummary();
+      delivery.classList.toggle('is-done', open);
+      delivery.classList.toggle('is-open', !open);
+      summary.hidden = !open;
+      editBtn.hidden = !open;
+      payment.classList.toggle('is-open', open);
+      payment.classList.toggle('is-locked', !open);
+      if (scroll) {
+        const target = open ? payment : delivery;
+        const top = target.getBoundingClientRect().top + window.scrollY - 110;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    };
+
+    checkoutForm.classList.add('js-steps');
     bind('#checkoutToStep2Btn', () => {
-      if (!window.cyValidate || window.cyValidate(checkoutForm, 1)) goToStep(2);
+      if (!window.cyValidate || window.cyValidate(checkoutForm, 1)) showPayment(true, true);
     });
-    bind('#checkoutBackToStep1Btn', () => goToStep(1));
+    bind('#coEditDelivery', () => showPayment(false, true));
 
     const methodInput = $('#paymentMethodInput');
     $$('.payment-tab').forEach((tab) => {
@@ -195,8 +237,9 @@
       });
     });
 
-    // If the server sent the shopper back with a payment-step error, reopen step 2.
-    if ($('#momoNumber') && $('#momoNumber').value !== '' && $('#checkoutAddress').value !== '') goToStep(2);
+    // If the server sent the shopper back with a payment-step error, open payment again.
+    const cameBackFromPayment = $('#momoNumber').value !== '' && $('#checkoutAddress').value !== '';
+    showPayment(cameBackFromPayment && (!window.cyValidate || window.cyValidate(checkoutForm, 1)), false);
   }
 
   // ---------- Password show / hide ----------
@@ -253,40 +296,42 @@
   if (giftPage) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // "Close the box" first plays the lid + note animation; pressing it again ("Add box to bag") submits normally.
+    // Step 2 (note & delivery): the lid drops onto the box as the page opens, then the tag follows.
+    // The tag shows only the names as they are typed; the note itself goes inside the box.
     const initFinish = () => {
       const giftStage = $('#gbStage');
       const giftForm = $('#gbFinishForm');
       if (!giftStage || !giftForm) return;
       const message = $('#gbMessage');
-      const noteText = $('#gbNoteText');
       const counter = $('#gbNoteCount');
-      const closeBtn = $('#gbCloseBtn');
-      const reopenBtn = $('#gbReopenBtn');
+      const toInput = $('#gbTo');
+      const fromInput = $('#gbFrom');
+      const hidePrices = $('#gbHidePrices');
+      const tagTo = $('#gbTagTo');
+      const tagFrom = $('#gbTagFrom');
+      const tagNote = $('#gbTagNote');
+      const tagPrices = $('#gbTagPrices');
 
       const syncNote = () => {
-        const text = message.value.trim();
-        noteText.textContent = text !== '' ? text : noteText.dataset.empty;
+        const to = toInput.value.trim();
+        const from = fromInput.value.trim();
+        tagTo.textContent = to !== '' ? 'For ' + to : tagTo.dataset.empty;
+        tagFrom.textContent = from !== '' ? 'With love from ' + from : tagFrom.dataset.empty;
+        tagNote.hidden = message.value.trim() === '';
+        tagPrices.hidden = !hidePrices.checked;
         if (counter) counter.textContent = message.value.length;
       };
-      message.addEventListener('input', syncNote);
+      [message, toInput, fromInput].forEach((el) => el.addEventListener('input', syncNote));
+      hidePrices.addEventListener('change', syncNote);
 
-      const setClosed = (closed) => {
-        giftStage.classList.toggle('is-closed', closed);
-        closeBtn.textContent = closed ? closeBtn.dataset.bagLabel : closeBtn.dataset.closeLabel;
-        reopenBtn.hidden = !closed;
-      };
-
-      giftForm.addEventListener('submit', (e) => {
-        if (giftStage.classList.contains('is-closed')) return; // second press: add to bag
-        e.preventDefault();
-        syncNote();
-        if (window.innerWidth <= 900) giftStage.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-        closeBtn.disabled = true;
-        setClosed(true);
-        setTimeout(() => { closeBtn.disabled = false; }, reduceMotion ? 0 : 1300);
-      });
-      reopenBtn.addEventListener('click', () => setClosed(false));
+      // The page is rendered closed (so it looks right without JavaScript); open it, then close it on screen.
+      if (!reduceMotion) {
+        giftStage.classList.add('gb-instant');
+        giftStage.classList.remove('is-closed');
+        void giftStage.offsetWidth; // jump to the open state without animating it
+        giftStage.classList.remove('gb-instant');
+        setTimeout(() => giftStage.classList.add('is-closed'), 450);
+      }
     };
     initFinish();
 
