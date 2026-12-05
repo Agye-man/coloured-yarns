@@ -18,12 +18,13 @@ $data = [
 ];
 
 $boxId = int_param($_POST, 'box_id');
-$result = (new OrderController())->placeOrder($data, current_customer_id(), get_ip(), $boxId);
+$customId = int_param($_POST, 'custom_id');
+$result = (new OrderController())->placeOrder($data, current_customer_id(), get_ip(), $boxId, $customId);
 
 if (!$result['success']) {
     keep_old($data);
     flash('error', $result['error']);
-    redirect('views/checkout.php' . ($boxId > 0 ? '?box=' . $boxId : ''));
+    redirect('views/checkout.php' . ($customId > 0 ? '?custom=' . $customId : ($boxId > 0 ? '?box=' . $boxId : '')));
 }
 
 clear_old();

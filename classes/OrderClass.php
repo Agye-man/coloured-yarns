@@ -15,7 +15,8 @@ class OrderClass extends Database
      * $o keys: ship_name, ship_phone, ship_region, ship_address, ship_notes, payment_method,
      *          momo_provider, momo_number, subtotal, gift_wrap_total, delivery_fee, total
      * Gift box rows (box_id set) keep their box on the order line, and the box is linked to the order.
-     * $items: rows from CartClass::getCartItems()
+     * Custom order lines (custom_id set) are made to order: no stock is taken, and the request is marked ordered.
+     * $items: rows from CartClass::getCartItems(), or CustomOrderController::checkoutItems()
      *
      * @return array{order_id:int, order_ref:string}
      * @throws RuntimeException when a product no longer has enough stock
@@ -39,20 +40,32 @@ class OrderClass extends Database
             $orderId = $this->lastId();
 
             foreach ($items as $item) {
-                $taken = $this->execute(
-                    'UPDATE products SET product_stock = product_stock - ? WHERE product_id = ? AND product_stock >= ?',
-                    'iii', [$item['qty'], $item['p_id'], $item['qty']]
-                );
-                if ($taken === 0) {
-                    throw new RuntimeException('Sorry, "' . $item['product_title'] . '" no longer has enough stock. Please update your bag.');
+                $customId = !empty($item['custom_id']) ? (int) $item['custom_id'] : null;
+                if ($customId !== null) {
+                    // Only a quote that is still open can be ordered, and only once.
+                    $claimed = $this->execute(
+                        "UPDATE custom_requests SET status = 'ordered', order_id = ? WHERE request_id = ? AND status = 'quoted'",
+                        'ii', [$orderId, $customId]
+                    );
+                    if ($claimed === 0) {
+                        throw new RuntimeException('This custom order quote is no longer open.');
+                    }
+                } else {
+                    $taken = $this->execute(
+                        'UPDATE products SET product_stock = product_stock - ? WHERE product_id = ? AND product_stock >= ?',
+                        'iii', [$item['qty'], $item['p_id'], $item['qty']]
+                    );
+                    if ($taken === 0) {
+                        throw new RuntimeException('Sorry, "' . $item['product_title'] . '" no longer has enough stock. Please update your bag.');
+                    }
                 }
 
                 $this->execute(
-                    'INSERT INTO orderdetails (order_id, product_id, product_title, product_image, size, color_name, color_hex, unit_price, qty, gift_box_id)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    'iisssssdii',
+                    'INSERT INTO orderdetails (order_id, product_id, product_title, product_image, size, color_name, color_hex, unit_price, qty, gift_box_id, custom_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    'iisssssdiii',
                     [$orderId, $item['p_id'], $item['product_title'], $item['product_image'], $item['size'],
-                     $item['color_name'], $item['color_hex'], $item['product_price'], $item['qty'], $item['box_id'] ?? null]
+                     $item['color_name'], $item['color_hex'], $item['product_price'], $item['qty'], $item['box_id'] ?? null, $customId]
                 );
             }
 
@@ -66,9 +79,12 @@ class OrderClass extends Database
             }
 
             // Take only the ordered rows out of the bag (a single gift box can be checked out on its own).
-            $cartIds = array_map('intval', array_column($items, 'cart_id'));
-            $marks = implode(',', array_fill(0, count($cartIds), '?'));
-            $this->execute("DELETE FROM cart WHERE cart_id IN ($marks)", str_repeat('i', count($cartIds)), $cartIds);
+            // Custom order lines never sat in the bag, so they have no cart_id.
+            $cartIds = array_values(array_filter(array_map('intval', array_column($items, 'cart_id'))));
+            if ($cartIds) {
+                $marks = implode(',', array_fill(0, count($cartIds), '?'));
+                $this->execute("DELETE FROM cart WHERE cart_id IN ($marks)", str_repeat('i', count($cartIds)), $cartIds);
+            }
 
             $this->conn->commit();
             return ['order_id' => $orderId, 'order_ref' => $ref];
@@ -99,7 +115,16 @@ class OrderClass extends Database
 
     public function getOrderItems(int $orderId): array
     {
-        return $this->fetchAll('SELECT * FROM orderdetails WHERE order_id = ? ORDER BY detail_id', 'i', [$orderId]);
+        // Custom order lines carry what was asked for (fabric, colour, size or measurements).
+        return $this->fetchAll(
+            'SELECT d.*, r.want_fabric, r.want_colour, r.want_size, r.bust_cm, r.waist_cm, r.hips_cm, r.length_cm, r.lead_time,
+                    t.tailor_name
+               FROM orderdetails d
+               LEFT JOIN custom_requests r ON r.request_id = d.custom_id
+               LEFT JOIN tailors t ON t.tailor_id = r.tailor_id
+              WHERE d.order_id = ? ORDER BY d.detail_id',
+            'i', [$orderId]
+        );
     }
 
     public function getOrderGiftBoxes(int $orderId): array
@@ -190,7 +215,8 @@ class OrderClass extends Database
             $this->execute('UPDATE orders SET order_status = ? WHERE order_id = ?', 'si', [$newStatus, $orderId]);
             if ($newStatus === 'cancelled') {
                 foreach ($this->getOrderItems($orderId) as $item) {
-                    if ($item['product_id'] !== null) {
+                    // Made-to-order pieces were never taken from stock.
+                    if ($item['product_id'] !== null && $item['custom_id'] === null) {
                         $this->execute(
                             'UPDATE products SET product_stock = product_stock + ? WHERE product_id = ?',
                             'ii', [$item['qty'], $item['product_id']]

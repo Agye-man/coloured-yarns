@@ -4,6 +4,7 @@ require_login();
 require_once APP_ROOT . '/controllers/CustomerController.php';
 require_once APP_ROOT . '/controllers/OrderController.php';
 require_once APP_ROOT . '/controllers/CartController.php';
+require_once APP_ROOT . '/controllers/CustomOrderController.php';
 
 $me = (new CustomerController())->getCustomer((int) current_customer_id());
 if ($me === null) {
@@ -12,13 +13,18 @@ if ($me === null) {
 $orderCtrl = new OrderController();
 $orders = $orderCtrl->getCustomerOrders((int) $me['customer_id']);
 [$firstName, $lastName] = CustomerController::splitName($me['customer_name']);
-$tab = in_array($_GET['tab'] ?? '', ['orders', 'gifts'], true) ? $_GET['tab'] : 'profile';
+$tab = in_array($_GET['tab'] ?? '', ['orders', 'gifts', 'custom'], true) ? $_GET['tab'] : 'profile';
 
 // My gift boxes: ones still in the bag (not paid yet) and ones already ordered.
 $unpaidBoxes = $tab === 'gifts'
     ? array_values(CartController::summarize((new CartController())->getCartItems((int) $me['customer_id'], get_ip()))['boxes'])
     : [];
 $orderedBoxes = $tab === 'gifts' ? $orderCtrl->getCustomerGiftBoxes((int) $me['customer_id']) : [];
+
+// My custom orders: open requests (waiting / quoted) first, then the rest.
+$customRequests = $tab === 'custom' ? (new CustomOrderController())->getCustomerRequests((int) $me['customer_id']) : [];
+$openCustom = array_values(array_filter($customRequests, fn ($r) => in_array($r['status'], ['requested', 'quoted'], true)));
+$pastCustom = array_values(array_filter($customRequests, fn ($r) => !in_array($r['status'], ['requested', 'quoted'], true)));
 
 /** "For Ama · From Kofi" line for a gift box, or '' when neither name was given. */
 function gift_names(array $box): string
@@ -72,6 +78,7 @@ require __DIR__ . '/../layout/header.php';
         <a class="profile-tab-btn<?= $tab === 'profile' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php') ?>">Profile Details</a>
         <a class="profile-tab-btn<?= $tab === 'orders' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=orders') ?>">Order History</a>
         <a class="profile-tab-btn<?= $tab === 'gifts' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=gifts') ?>">My Gift Boxes</a>
+        <a class="profile-tab-btn<?= $tab === 'custom' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=custom') ?>">Custom Orders</a>
       </div>
 
       <div class="profile-dashboard-divider"></div>
@@ -209,6 +216,82 @@ require __DIR__ . '/../layout/header.php';
                 </div>
               <?php endforeach; ?>
             <?php endif; ?>
+          </div>
+        <?php elseif ($tab === 'custom'): ?>
+          <div class="profile-tab-panel active mgb" style="display: block;">
+            <div class="mgb-head">
+              <h3 class="profile-section-title">Custom Orders</h3>
+              <a class="mgb-new" href="<?= url('views/all_products.php') ?>"><i class="ri-scissors-cut-line"></i> Customise a piece</a>
+            </div>
+            <div class="profile-section-divider"></div>
+
+            <?php if (!$customRequests): ?>
+              <p class="mgb-empty">No custom orders yet. Open any piece in the shop and choose &ldquo;Customise this piece&rdquo; to ask for another fabric, colour or size.</p>
+            <?php endif; ?>
+
+            <?php foreach (['Open' => $openCustom, 'Past' => $pastCustom] as $groupName => $group): ?>
+              <?php if (!$group) continue; ?>
+              <h4 class="mgb-group"><?= e($groupName) ?> <span><?= count($group) ?></span></h4>
+              <?php foreach ($group as $r): ?>
+                <div class="mgb-card cr-card">
+                  <div class="mgb-thumbs cr-thumb">
+                    <img src="<?= e(product_img($r['product_image'])) ?>" alt="<?= e($r['product_title']) ?>" />
+                  </div>
+                  <div class="mgb-info">
+                    <div class="mgb-title-row">
+                      <span class="mgb-name"><?= e($r['product_title']) ?><?= (int) $r['qty'] > 1 ? ' &times; ' . (int) $r['qty'] : '' ?></span>
+                      <?php if ($r['status'] === 'ordered' && $r['order_status'] !== null): ?>
+                        <span class="mgb-badge" style="<?= $statusStyles[$r['order_status']] ?? '' ?>"><?= e($r['order_status']) ?></span>
+                      <?php else: ?>
+                        <span class="mgb-badge cr-badge-<?= e($r['status']) ?>"><?= e(CustomOrderController::statusLabel($r['status'])) ?></span>
+                      <?php endif; ?>
+                    </div>
+                    <ul class="custom-spec">
+                      <?php foreach (CustomOrderController::spec($r) as $label => $value): ?>
+                        <li><span><?= e($label) ?>:</span> <?= e($value) ?></li>
+                      <?php endforeach; ?>
+                    </ul>
+                    <?php if ($r['notes']): ?><p class="mgb-pieces">Your note: &ldquo;<?= e($r['notes']) ?>&rdquo;</p><?php endif; ?>
+
+                    <?php if ($r['status'] === 'quoted'): ?>
+                      <div class="cr-quote">
+                        <div class="cr-quote-line"><span>Our price</span><strong><?= money($r['quote_price']) ?><?= (int) $r['qty'] > 1 ? ' each' : '' ?></strong></div>
+                        <div class="cr-quote-line"><span>Ready in</span><strong><?= e($r['lead_time']) ?></strong></div>
+                        <?php if ($r['shop_note']): ?><p class="cr-shop-note">&ldquo;<?= e($r['shop_note']) ?>&rdquo;</p><?php endif; ?>
+                      </div>
+                    <?php elseif ($r['status'] === 'declined' && $r['shop_note']): ?>
+                      <p class="cr-shop-note">&ldquo;<?= e($r['shop_note']) ?>&rdquo;</p>
+                    <?php elseif ($r['status'] === 'requested'): ?>
+                      <p class="mgb-pieces">Sent <?= e(date('M j, Y', strtotime($r['created_at']))) ?>. We'll reply here with a price and ready-by date.</p>
+                    <?php endif; ?>
+
+                    <div class="mgb-actions">
+                      <?php if ($r['status'] === 'quoted'): ?>
+                        <span class="mgb-total"><?= money($r['quote_price'] * $r['qty']) ?></span>
+                      <?php elseif ($r['status'] === 'ordered'): ?>
+                        <span class="mgb-total"><?= money($r['quote_price'] * $r['qty']) ?></span>
+                        <?php if ($r['order_ref']): ?>
+                          <a class="mgb-link" href="<?= url('views/order_success.php?ref=' . urlencode($r['order_ref'])) ?>">Order <?= e($r['order_ref']) ?></a>
+                        <?php endif; ?>
+                      <?php else: ?>
+                        <span class="mgb-total"></span>
+                      <?php endif; ?>
+                      <?php if (in_array($r['status'], ['requested', 'quoted'], true)): ?>
+                        <form action="<?= url('actions/custom_order_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Cancel this request?">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="op" value="cancel" />
+                          <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />
+                          <button type="submit" class="mgb-link"><?= $r['status'] === 'quoted' ? 'No thanks' : 'Cancel request' ?></button>
+                        </form>
+                      <?php endif; ?>
+                      <?php if ($r['status'] === 'quoted'): ?>
+                        <a class="mgb-pay" href="<?= url('views/checkout.php?custom=' . (int) $r['request_id']) ?>">Accept &amp; pay</a>
+                      <?php endif; ?>
+                    </div>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endforeach; ?>
           </div>
         <?php else: ?>
           <div class="profile-tab-panel active" style="display: block;">

@@ -33,7 +33,7 @@ require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
   <div class="admin-panel-header">
-    <h3><?= e($adminTitle) ?></h3>
+    <h3 class="visually-hidden"><?= e($adminTitle) ?></h3>
     <a class="btn btn-secondary btn-sm" href="<?= url('views/admin/products.php') ?>"><i class="ri-arrow-left-line"></i> Back to Products</a>
   </div>
 
@@ -101,6 +101,14 @@ require __DIR__ . '/../layout/admin_header.php';
           <label for="formProductKeywords">Search Keywords</label>
           <input type="text" id="formProductKeywords" name="keywords" maxlength="255" placeholder="e.g. kente, blazer, jacket" value="<?= e($v('keywords', 'product_keywords')) ?>" />
         </div>
+      </div>
+
+      <?php $allowCustom = $hasOld ? old('allow_custom') === '1' : ($isEdit ? (bool) $product['allow_custom'] : true); ?>
+      <div class="form-group-admin">
+        <label class="adm-check">
+          <input type="checkbox" name="allow_custom" value="1"<?= $allowCustom ? ' checked' : '' ?> />
+          <span><strong>Custom orders</strong><small>Customers can ask for this piece in another fabric, colour or size.</small></span>
+        </label>
       </div>
 
       <div class="form-group-admin">

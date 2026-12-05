@@ -80,6 +80,12 @@ function product_img(?string $file): string
     return url('images/products/' . ($file ?: 'placeholder.png'));
 }
 
+/** URL of a tailor's photo, or '' when they have none (the page then shows their initial). */
+function tailor_img(?string $file): string
+{
+    return $file ? url('images/tailors/' . $file) : '';
+}
+
 function money($amount): string
 {
     return CURRENCY_SYMBOL . number_format((float) $amount, 2);
@@ -234,7 +240,8 @@ function require_customer(): void
 
 /**
  * Where to go right after logging in or signing up: the home page, unless the
- * shopper was sent to log in from checkout - then back to checkout. Admins go to the dashboard.
+ * shopper was sent to log in from checkout or the custom order form - then back there.
+ * Admins go to the dashboard.
  */
 function after_auth_url(): string
 {
@@ -247,6 +254,9 @@ function after_auth_url(): string
     if (str_starts_with($saved, url('views/checkout.php'))) {
         // Keep "?box=N" when a single gift box was being checked out.
         return preg_match('/[?&]box=(\d+)/', $saved, $m) ? 'views/checkout.php?box=' . $m[1] : 'views/checkout.php';
+    }
+    if (str_starts_with($saved, url('views/custom_order.php')) && preg_match('/[?&]product=(\d+)/', $saved, $m)) {
+        return 'views/custom_order.php?product=' . $m[1];
     }
     return 'index.php';
 }

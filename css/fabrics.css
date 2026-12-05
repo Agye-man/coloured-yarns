@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Know Your Fabric (views/fabrics.php)
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap');
+
+.kf { --kf-serif: 'Cormorant Garamond', 'Times New Roman', serif; --kf-ink: #1A1A1A; --kf-muted: #6E6A63; --kf-line: #E8E2D6; }
+
+/* Hero */
+.kf-hero { max-width: 880px; margin: 0 auto; padding: 72px 24px 40px; text-align: center; }
+.kf-kicker { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent-terracotta); }
+.kf-title { font-family: var(--kf-serif); font-weight: 500; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1.02; margin: 14px 0 18px; color: var(--kf-ink); letter-spacing: -0.01em; }
+.kf-lead { font-size: 1rem; line-height: 1.75; color: var(--kf-muted); max-width: 640px; margin: 0 auto; }
+.kf-index { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 34px; }
+.kf-index a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px;
+  border: 1px solid var(--kf-line); border-radius: 999px; background: #fff;
+  font-size: 0.8rem; font-weight: 500; color: var(--kf-ink); text-decoration: none; transition: border-color .2s;
+}
+.kf-index a:hover { border-color: var(--kf-ink); }
+.kf-index-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+
+/* One fabric */
+.kf-fabric {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center;
+  max-width: 1200px; margin: 0 auto; padding: 64px 40px; border-top: 1px solid var(--kf-line);
+  scroll-margin-top: 90px;
+}
+.kf-fabric.is-flipped .kf-media { order: 2; }
+.kf-media { position: relative; margin: 0; aspect-ratio: 4 / 5; overflow: hidden; background: #EEE9DF; }
+.kf-media img, .kf-swatch { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s ease; }
+.kf-fabric:hover .kf-media img, .kf-fabric:hover .kf-swatch { transform: scale(1.03); }
+.kf-technique {
+  position: absolute; left: 18px; bottom: 18px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kf-ink);
+}
+
+.kf-body { max-width: 500px; }
+.kf-num { font-family: var(--kf-serif); font-size: 1.1rem; color: var(--accent-terracotta); }
+.kf-name { font-family: var(--kf-serif); font-weight: 500; font-size: clamp(2.4rem, 4.5vw, 3.4rem); line-height: 1; margin: 4px 0 8px; color: var(--kf-ink); }
+.kf-also { margin: 0 0 6px; font-size: 0.82rem; color: var(--kf-muted); font-style: italic; }
+.kf-origin { margin: 0 0 22px; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.04em; color: var(--kf-ink); }
+.kf-origin i { color: var(--accent-terracotta); }
+.kf-intro { font-family: var(--kf-serif); font-style: italic; font-size: 1.5rem; line-height: 1.3; margin: 0 0 14px; color: var(--kf-ink); }
+.kf-story { font-size: 0.92rem; line-height: 1.85; color: #3F3C37; margin: 0 0 24px; }
+
+.kf-meanings { margin: 0 0 24px; }
+.kf-meanings h3, .kf-facts dt { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--kf-muted); margin: 0 0 10px; }
+.kf-meanings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kf-meanings li { display: flex; align-items: baseline; gap: 10px; font-size: 0.88rem; line-height: 1.5; }
+.kf-meanings strong { font-weight: 600; min-width: 92px; color: var(--kf-ink); }
+.kf-meanings li span:last-child { color: #4A4741; }
+.kf-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; transform: translateY(1px); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--kf-line); }
+
+.kf-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 26px; }
+.kf-facts div { padding: 16px; background: #FAF7F0; border-radius: 4px; }
+.kf-facts dt { display: flex; align-items: center; gap: 6px; }
+.kf-facts dt i { font-size: 0.95rem; color: var(--accent-terracotta); }
+.kf-facts dd { margin: 0; font-size: 0.84rem; line-height: 1.6; color: #3F3C37; }
+
+.kf-pieces { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.kf-pieces-thumbs { display: flex; }
+.kf-pieces-thumbs a { display: block; width: 50px; height: 62px; margin-left: -10px; border: 2px solid var(--bg-primary, #FFFDF9); overflow: hidden; transition: transform .2s; }
+.kf-pieces-thumbs a:first-child { margin-left: 0; }
+.kf-pieces-thumbs a:hover { transform: translateY(-3px); position: relative; z-index: 1; }
+.kf-pieces-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kf-link {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--kf-ink); text-decoration: none; padding-bottom: 3px; border-bottom: 1px solid var(--kf-ink);
+}
+.kf-link:hover { color: var(--accent-terracotta); border-color: var(--accent-terracotta); }
+
+/* Closing */
+.kf-cta { text-align: center; padding: 80px 24px 96px; border-top: 1px solid var(--kf-line); background: #FAF7F0; }
+.kf-cta h2 { font-family: var(--kf-serif); font-weight: 500; font-size: clamp(2rem, 4vw, 3rem); margin: 12px 0 12px; }
+.kf-cta p { color: var(--kf-muted); max-width: 520px; margin: 0 auto 26px; line-height: 1.7; font-size: 0.92rem; }
+
+/* ---------- Drawn swatches (until a fabric photo is added) ---------- */
+.kf-swatch--kente {
+  background-color: #C9A227;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(26,26,26,.9) 22px 26px, transparent 26px 48px),
+    repeating-linear-gradient(0deg, #2E6B3A 0 18px, #C9A227 18px 30px, #B23A2E 30px 48px, #C9A227 48px 60px, #1F4E8C 60px 70px, #C9A227 70px 84px);
+}
+.kf-swatch--adinkra {
+  background-color: #E7D8BF;
+  background-image:
+    radial-gradient(circle at 50% 50%, #2B1D14 0 7px, transparent 8px),
+    radial-gradient(circle at 50% 50%, transparent 0 14px, #2B1D14 15px 18px, transparent 19px),
+    linear-gradient(90deg, transparent 0 calc(100% - 3px), rgba(43,29,20,.75) calc(100% - 3px)),
+    linear-gradient(0deg, transparent 0 calc(100% - 3px), rgba(43,29,20,.75) calc(100% - 3px));
+  background-size: 64px 64px, 64px 64px, 192px 192px, 192px 192px;
+}
+.kf-swatch--adire {
+  background-color: #1C2B55;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(220,228,245,.85) 0 3px, transparent 4px 9px, rgba(220,228,245,.55) 10px 12px, transparent 13px),
+    radial-gradient(circle at 0 0, rgba(220,228,245,.35) 0 2px, transparent 3px);
+  background-size: 44px 44px, 22px 22px;
+}
+.kf-swatch--fugu {
+  background-color: #EFE7D8;
+  background-image:
+    repeating-linear-gradient(90deg, #22325C 0 10px, #EFE7D8 10px 14px, #22325C 14px 18px, #EFE7D8 18px 30px, #7A4A2A 30px 34px, #EFE7D8 34px 46px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 4px);
+  background-blend-mode: multiply;
+}
+.kf-swatch--wax {
+  background-color: #1F4E8C;
+  background-image:
+    radial-gradient(circle at 50% 50%, #F2B233 0 10px, #fff 11px 13px, transparent 14px),
+    radial-gradient(circle at 0 0, #C84B31 0 12px, transparent 13px);
+  background-size: 48px 48px, 48px 48px;
+}
+.kf-swatch--linen {
+  background-color: #EDE6D8;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120,100,70,.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120,100,70,.08) 0 1px, transparent 1px 3px);
+}
+.kf-swatch--silk { background: linear-gradient(125deg, #0F4D3A 0%, #2E7D5B 38%, #B7D3B0 50%, #2E7D5B 62%, #0F4D3A 100%); }
+
+@media (max-width: 900px) {
+  .kf-hero { padding: 48px 20px 28px; }
+  .kf-fabric { grid-template-columns: 1fr; gap: 28px; padding: 40px 20px; }
+  .kf-fabric.is-flipped .kf-media { order: 0; }
+  .kf-media { aspect-ratio: 4 / 3; }
+  .kf-body { max-width: none; }
+}
+@media (max-width: 520px) {
+  .kf-facts { grid-template-columns: 1fr; }
+  .kf-meanings strong { min-width: 76px; }
+  .kf-index { gap: 8px; }
+  .kf-index a { font-size: 0.74rem; padding-right: 12px; }
+}

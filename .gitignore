@@ -8,6 +8,10 @@ error/*.log
 images/customers/*
 !images/customers/.gitkeep
 
+# Tailor photos uploaded in admin
+images/tailors/*
+!images/tailors/.gitkeep
+
 # OS / editor files
 .DS_Store
 .vscode/

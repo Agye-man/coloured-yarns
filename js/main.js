@@ -242,6 +242,73 @@
     showPayment(cameBackFromPayment && (!window.cyValidate || window.cyValidate(checkoutForm, 1)), false);
   }
 
+  // ---------- Custom order request: show sizes or measurements ----------
+  const customForm = $('#customOrderForm');
+  if (customForm) {
+    customForm.classList.add('js-modes');
+    const showMode = () => {
+      const mode = ($('input[name="size_mode"]:checked', customForm) || {}).value || 'standard';
+      $$('.cr-mode-panel', customForm).forEach((panel) => panel.classList.toggle('is-active', panel.dataset.mode === mode));
+    };
+    $$('input[name="size_mode"]', customForm).forEach((radio) => radio.addEventListener('change', showMode));
+    showMode();
+  }
+
+  // ---------- Admin: selects that apply straight away (dashboard period) ----------
+  $$('select.js-autosubmit').forEach((select) => {
+    select.addEventListener('change', () => select.form.submit());
+  });
+
+  // ---------- Admin dashboard: sales chart crosshair + tooltip ----------
+  // The crosshair snaps to the nearest day / week / month; arrow keys do the same when the chart has focus.
+  // Every value is also in the "View as table" list under the chart.
+  const salesChart = $('#salesChart');
+  if (salesChart) {
+    const svg = $('svg', salesChart);
+    const points = JSON.parse($('.dash-chart-data', salesChart).textContent || '[]');
+    const cross = $('.dash-crosshair', salesChart);
+    const dot = $('.dash-dot', salesChart);
+    const tip = $('.dash-tooltip', salesChart);
+    const live = $('.dash-chart-live', salesChart);
+    const viewW = svg.viewBox.baseVal.width;
+    let current = -1;
+
+    const show = (i) => {
+      if (!points.length) return;
+      current = Math.max(0, Math.min(points.length - 1, i));
+      const p = points[current];
+      cross.setAttribute('x1', p.x);
+      cross.setAttribute('x2', p.x);
+      dot.setAttribute('cx', p.x);
+      dot.setAttribute('cy', p.y);
+      $('strong', tip).textContent = p.value;
+      $('span', tip).textContent = p.label;
+      const scale = svg.getBoundingClientRect().width / viewW;
+      tip.style.left = (p.x * scale) + 'px';
+      tip.style.top = (p.y * scale) + 'px';
+      salesChart.classList.add('is-active');
+    };
+    const hide = () => { salesChart.classList.remove('is-active'); };
+    const nearest = (clientX) => {
+      const box = svg.getBoundingClientRect();
+      const x = (clientX - box.left) * (viewW / box.width);
+      let best = 0;
+      points.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(points[best].x - x)) best = i; });
+      return best;
+    };
+
+    svg.addEventListener('pointermove', (e) => show(nearest(e.clientX)));
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('focus', () => show(current < 0 ? points.length - 1 : current));
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      show(current + (e.key === 'ArrowRight' ? 1 : -1));
+      live.textContent = points[current].label + ': ' + points[current].value;
+    });
+  }
+
   // ---------- Password show / hide ----------
   $$('.password-toggle-icon[data-toggle]').forEach((icon) => {
     icon.addEventListener('click', () => {

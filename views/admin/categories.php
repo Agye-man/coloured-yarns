@@ -23,7 +23,7 @@ require __DIR__ . '/../layout/admin_header.php';
 <div class="admin-tab-panel active">
   <?php require __DIR__ . '/../layout/admin_product_tabs.php'; ?>
   <div class="admin-panel-header">
-    <h3>Categories</h3>
+    <h3 class="visually-hidden">Categories</h3>
     <span class="cat-total"><?= count($categories) ?> categor<?= count($categories) === 1 ? 'y' : 'ies' ?></span>
   </div>
 

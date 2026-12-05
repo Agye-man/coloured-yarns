@@ -13,13 +13,14 @@ if (!array_key_exists($status, $filters)) {
     $status = 'all';
 }
 
-$adminTitle = 'Order Registry';
+$statusIcons = ['pending' => 'ri-time-line', 'confirmed' => 'ri-check-line', 'dispatched' => 'ri-truck-line', 'delivered' => 'ri-checkbox-circle-line', 'cancelled' => 'ri-close-circle-line'];
+$adminTitle = 'Orders';
 $adminTab = 'orders';
 require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
   <div class="admin-panel-header">
-    <h3>Order Registry</h3>
+    <h3 class="visually-hidden">Orders</h3>
   </div>
 
   <div class="admin-control-bar orders-control-bar">
@@ -54,8 +55,8 @@ require __DIR__ . '/../layout/admin_header.php';
             <td style="font-weight: 500;"><?= e($o['ship_name']) ?></td>
             <td><?= (int) $o['item_count'] ?> <?= (int) $o['item_count'] === 1 ? 'item' : 'items' ?></td>
             <td style="font-weight: 600;"><?= money($o['total']) ?></td>
-            <td><span class="badge-status <?= e($o['order_status']) ?>"><?= e($o['order_status']) ?></span></td>
-            <td><a class="btn btn-secondary btn-sm" href="<?= url('views/admin/order.php?id=' . (int) $o['order_id']) ?>">View Details</a></td>
+            <td><span class="dash-status is-<?= e($o['order_status']) ?>"><i class="<?= $statusIcons[$o['order_status']] ?? 'ri-time-line' ?>" aria-hidden="true"></i> <?= e(ucfirst($o['order_status'])) ?></span></td>
+            <td><a class="btn btn-secondary btn-sm" href="<?= url('views/admin/order.php?id=' . (int) $o['order_id']) ?>">Open</a></td>
           </tr>
         <?php endforeach; ?>
       </tbody>

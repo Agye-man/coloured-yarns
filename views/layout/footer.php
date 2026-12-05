@@ -30,6 +30,7 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
             <li><a href="<?= url('views/all_products.php') ?>" class="footer-link">Shop All Pieces</a></li>
             <li><a href="<?= url('views/all_products.php?type[]=1') ?>" class="footer-link">Dresses &amp; Kaftans</a></li>
             <li><a href="<?= url('views/all_products.php?type[]=2') ?>" class="footer-link">Blazers &amp; Outerwear</a></li>
+            <li><a href="<?= url('views/fabrics.php') ?>" class="footer-link">Know Your Fabric</a></li>
           </ul>
         </div>
 
@@ -193,6 +194,7 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
         <a href="<?= url('index.php') ?>" class="nav-link mobile-nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
         <a href="<?= url('views/all_products.php') ?>" class="nav-link mobile-nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
         <a href="<?= url('views/gift_box.php') ?>" class="nav-link mobile-nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
+        <a href="<?= url('views/fabrics.php') ?>" class="nav-link mobile-nav-link<?= nav_active('fabrics', $activeNav) ?>">Know Your Fabric</a>
         <a href="<?= url('views/wishlist.php') ?>" class="nav-link mobile-nav-link">Wishlist</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link mobile-nav-link<?= nav_active('about', $activeNav) ?>">About</a>

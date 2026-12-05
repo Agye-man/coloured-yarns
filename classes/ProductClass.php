@@ -199,11 +199,11 @@ class ProductClass extends Database
     {
         $this->execute(
             'INSERT INTO products (product_cat, product_title, product_price, product_old_price, product_desc, product_details,
-                                   product_image, product_hover_image, product_keywords, product_badge, product_stock, product_gender)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            'isddssssssis',
+                                   product_image, product_hover_image, product_keywords, product_badge, product_stock, product_gender, allow_custom)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'isddssssssisi',
             [$d['cat'], $d['title'], $d['price'], $d['old_price'], $d['desc'], $d['details'],
-             $d['image'], $d['hover_image'], $d['keywords'], $d['badge'], $d['stock'], $d['gender']]
+             $d['image'], $d['hover_image'], $d['keywords'], $d['badge'], $d['stock'], $d['gender'], $d['allow_custom']]
         );
         return $this->lastId();
     }
@@ -213,11 +213,11 @@ class ProductClass extends Database
         $this->execute(
             'UPDATE products SET product_cat = ?, product_title = ?, product_price = ?, product_old_price = ?, product_desc = ?,
                     product_details = ?, product_image = ?, product_hover_image = ?, product_keywords = ?, product_badge = ?,
-                    product_stock = ?, product_gender = ?
+                    product_stock = ?, product_gender = ?, allow_custom = ?
              WHERE product_id = ?',
-            'isddssssssisi',
+            'isddssssssisii',
             [$d['cat'], $d['title'], $d['price'], $d['old_price'], $d['desc'], $d['details'],
-             $d['image'], $d['hover_image'], $d['keywords'], $d['badge'], $d['stock'], $d['gender'], $id]
+             $d['image'], $d['hover_image'], $d['keywords'], $d['badge'], $d['stock'], $d['gender'], $d['allow_custom'], $id]
         );
         return true;
     }

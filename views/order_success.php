@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/OrderController.php';
+require_once APP_ROOT . '/controllers/CustomOrderController.php';
 
 // Only the shopper who placed the order (same session) or the account owner may see it.
 $ref = (string) ($_GET['ref'] ?? '');
@@ -81,7 +82,16 @@ require __DIR__ . '/layout/header.php';
             <img src="<?= e(product_img($item['product_image'])) ?>" alt="<?= e($item['product_title']) ?>" class="checkout-order-img" />
             <div class="checkout-order-details">
               <h4 class="checkout-order-name"><?= e($item['product_title']) ?></h4>
-              <p class="checkout-order-meta"><?= $item['color_name'] ? e($item['color_name']) . ' / ' : '' ?><?= e($item['size']) ?></p>
+              <?php if ($item['custom_id'] !== null): ?>
+                <ul class="custom-spec">
+                  <?php foreach (CustomOrderController::spec($item) as $label => $value): ?>
+                    <li><span><?= e($label) ?>:</span> <?= e($value) ?></li>
+                  <?php endforeach; ?>
+                  <?php if ($item['lead_time']): ?><li><span>Ready in:</span> <?= e($item['lead_time']) ?></li><?php endif; ?>
+                </ul>
+              <?php else: ?>
+                <p class="checkout-order-meta"><?= $item['color_name'] ? e($item['color_name']) . ' / ' : '' ?><?= e($item['size']) ?></p>
+              <?php endif; ?>
               <span class="checkout-order-qty">Qty <?= (int) $item['qty'] ?></span>
             </div>
             <span class="checkout-order-price"><?= money($item['qty'] * $item['unit_price']) ?></span>

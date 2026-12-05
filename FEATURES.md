@@ -21,6 +21,7 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 | | Guest cart by IP, moved to the account on login | CartController::mergeGuestData | Task 11 |
 | | Wishlist (guests and customers) | wishlist.php, wishlist_action.php | F5 |
 | | Gift box builder: Small / Medium / Large box, fill it, note on the lid, added to the bag as one item | gift_box.php, gift_box_action.php, GiftBoxController | F7 |
+| | Custom orders: "Customise this piece" on the product page (switch per product in admin). Signed-in customers ask for another fabric, colour, a standard size or their own measurements; the shop sends a price + ready-by time or declines; the customer accepts and pays that piece on its own. Made-to-order pieces don't touch stock | custom_order.php, CustomOrderController, account ?tab=custom, admin/custom_orders.php | F4 |
 | Checkout | Delivery step, payment step (MoMo details / card), order saved as **pending**, stock reduced, order page | checkout.php, checkout_action.php, OrderClass | Task 13 (partial), F5 |
 | Admin | Login by user_role = 1, `require_admin()` on every admin page and action | core/core.php | Task 4, F18 |
 | | Dashboard: revenue (24 h), pending orders, low-stock alerts | admin/dashboard.php | F13 |
@@ -47,7 +48,9 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 
 ### Business plan features
 - [ ] F1 password reset by email
-- [ ] F4 custom orders: customers request a made-to-order piece (details to be confirmed with the owner)
+- [x] F4 custom orders (views/custom_order.php, migration 003). Still to do:
+  - [ ] Fabric list: the fabric is free text for now; switch it to a list the shop manages (ties in with F10 and fabrics as brands)
+  - [ ] Pricing: every request is quoted by hand; decide on fixed add-ons (e.g. +X for measurements, +Y for another fabric) so simple requests can go straight to the bag
 - [ ] F6 PayPal for buyers abroad
 - [x] F7 gift box builder (views/gift_box.php). Wrapping price still to decide: GIFT_WRAP_FEE in core/core.php
 - [ ] F8 group orders

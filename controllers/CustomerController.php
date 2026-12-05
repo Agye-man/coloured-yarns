@@ -78,6 +78,12 @@ class CustomerController
         return $this->model->getCustomerById($id);
     }
 
+    /** Admin: customer accounts with their order count and spend. */
+    public function getCustomersForAdmin(string $search): array
+    {
+        return $this->model->getCustomersForAdmin($search);
+    }
+
     /** $data keys: first_name, last_name, phone, region, address */
     public function updateProfile(int $id, array $data): array
     {

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../classes/OrderClass.php';
 require_once __DIR__ . '/../classes/CartClass.php';
 require_once __DIR__ . '/../classes/ProductClass.php';
 require_once __DIR__ . '/CartController.php';
+require_once __DIR__ . '/CustomOrderController.php';
 
 /**
  * Controller: checkout and order management.
@@ -31,13 +32,22 @@ class OrderController
      * Check the checkout form and create the order from the cart.
      * Totals are always worked out here on the server, never taken from the browser.
      * $d keys: name, phone, region, address, notes, payment_method, momo_provider, momo_number
-     * $boxId > 0 orders just that gift box; 0 orders the whole bag.
+     * $boxId > 0 orders just that gift box; $customId > 0 pays for that quoted custom order; otherwise the whole bag.
      * @return array{success:bool, error?:string, order_ref?:string}
      */
-    public function placeOrder(array $d, ?int $customerId, string $ip, int $boxId = 0): array
+    public function placeOrder(array $d, ?int $customerId, string $ip, int $boxId = 0, int $customId = 0): array
     {
-        $items = $this->cart->getCartItems($customerId, $ip);
-        if ($boxId > 0) {
+        if ($customId > 0) {
+            // A quoted custom order is paid on its own; the bag is not touched.
+            $request = $customerId !== null ? (new CustomOrderController())->getQuotedRequest($customId, $customerId) : null;
+            if ($request === null) {
+                return ['success' => false, 'error' => 'That custom order quote is no longer open.'];
+            }
+            $items = CustomOrderController::checkoutItems($request);
+        } else {
+            $items = $this->cart->getCartItems($customerId, $ip);
+        }
+        if ($boxId > 0 && $customId === 0) {
             // Checking out one gift box on its own: the rest of the bag stays where it is.
             $items = CartController::onlyBox($items, $boxId);
             if (!$items) {

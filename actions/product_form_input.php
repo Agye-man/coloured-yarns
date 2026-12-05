@@ -39,5 +39,6 @@ function read_product_form(): array
         'details'   => post_str('details', 1000),
         'sizes'     => $sizes,
         'colors'    => $colors,
+        'allow_custom' => empty($_POST['allow_custom']) ? 0 : 1,
     ];
 }

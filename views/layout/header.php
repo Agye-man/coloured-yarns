@@ -3,7 +3,7 @@
  * Shared page header (View layout). Include after core.php.
  * Optional variables set by the page before including:
  *   $pageTitle  - text for <title>
- *   $activeNav  - 'home' | 'shop' | 'gift' | 'about' | 'contact'
+ *   $activeNav  - 'home' | 'shop' | 'gift' | 'fabrics' | 'about' | 'contact'
  *   $pageCss    - extra stylesheets for this page only, e.g. ['css/giftbox.css']
  *   $bodyClass  - extra class on <body>
  */
@@ -65,6 +65,7 @@ function nav_active(string $name, string $active): string
         <a href="<?= url('index.php') ?>" class="nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
         <a href="<?= url('views/all_products.php') ?>" class="nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
         <a href="<?= url('views/gift_box.php') ?>" class="nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
+        <a href="<?= url('views/fabrics.php') ?>" class="nav-link<?= nav_active('fabrics', $activeNav) ?>">Fabrics</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link<?= nav_active('about', $activeNav) ?>">About</a>
         <?php endif; ?>

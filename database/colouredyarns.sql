@@ -170,6 +170,73 @@ ALTER TABLE orderdetails
 ALTER TABLE orders
     ADD COLUMN gift_wrap_total DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER subtotal;
 
+-- ------------------------------------------------------------
+-- Custom orders (F4): same as database/migrations/003
+-- ------------------------------------------------------------
+-- On/off switch per product. Clothing starts switched on, accessories off.
+ALTER TABLE products
+    ADD COLUMN allow_custom TINYINT(1) NOT NULL DEFAULT 0 AFTER product_gender;
+
+CREATE TABLE custom_requests (
+    request_id     INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id    INT NOT NULL,
+    product_id     INT NULL,                         -- NULL if the product is later deleted
+    product_title  VARCHAR(200) NOT NULL,            -- copied, so the request still reads right
+    product_image  VARCHAR(255) NULL,
+    base_price     DECIMAL(10,2) NOT NULL,           -- shop price when asked, for reference
+    want_fabric    VARCHAR(100) NULL,                -- free text until the fabric list is built
+    want_colour    VARCHAR(50) NULL,
+    want_size      VARCHAR(20) NULL,                 -- a standard size, or NULL when measured
+    bust_cm        DECIMAL(5,1) NULL,                -- "my measurements" (all four or none)
+    waist_cm       DECIMAL(5,1) NULL,
+    hips_cm        DECIMAL(5,1) NULL,
+    length_cm      DECIMAL(5,1) NULL,
+    qty            TINYINT NOT NULL DEFAULT 1,
+    notes          VARCHAR(500) NULL,
+    status         ENUM('requested','quoted','ordered','declined','cancelled') NOT NULL DEFAULT 'requested',
+    quote_price    DECIMAL(10,2) NULL,               -- price per piece set by the shop
+    lead_time      VARCHAR(60) NULL,                 -- e.g. "2-3 weeks"
+    shop_note      VARCHAR(500) NULL,                -- message from the shop with the quote or decline
+    order_id       INT NULL,
+    created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_custom_status (status),
+    CONSTRAINT fk_custom_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id) ON DELETE CASCADE,
+    CONSTRAINT fk_custom_product  FOREIGN KEY (product_id)  REFERENCES products(product_id) ON DELETE SET NULL,
+    CONSTRAINT fk_custom_order    FOREIGN KEY (order_id)    REFERENCES orders(order_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+ALTER TABLE orderdetails
+    ADD COLUMN custom_id INT NULL AFTER gift_box_id,
+    ADD CONSTRAINT fk_details_custom FOREIGN KEY (custom_id) REFERENCES custom_requests(request_id) ON DELETE SET NULL;
+
+-- ------------------------------------------------------------
+-- Tailors (F15): same as database/migrations/004
+-- ------------------------------------------------------------
+CREATE TABLE tailors (
+    tailor_id     INT AUTO_INCREMENT PRIMARY KEY,
+    tailor_name   VARCHAR(100) NOT NULL,
+    tailor_phone  VARCHAR(20) NOT NULL,
+    tailor_photo  VARCHAR(255) NULL,               -- file in images/tailors/ (migration 005)
+    tailor_notes  VARCHAR(255) NULL,               -- e.g. "Works from Kumasi, best with Kente"
+    is_active     TINYINT(1) NOT NULL DEFAULT 1,   -- inactive tailors keep their history but get no new jobs
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Which clothing categories a tailor specialises in (none = general tailor).
+CREATE TABLE tailor_specialties (
+    tailor_id  INT NOT NULL,
+    cat_id     INT NOT NULL,
+    PRIMARY KEY (tailor_id, cat_id),
+    CONSTRAINT fk_specialty_tailor   FOREIGN KEY (tailor_id) REFERENCES tailors(tailor_id) ON DELETE CASCADE,
+    CONSTRAINT fk_specialty_category FOREIGN KEY (cat_id) REFERENCES categories(cat_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+ALTER TABLE custom_requests
+    ADD COLUMN tailor_id INT NULL AFTER order_id,
+    ADD COLUMN assigned_at DATETIME NULL AFTER tailor_id,
+    ADD CONSTRAINT fk_custom_tailor FOREIGN KEY (tailor_id) REFERENCES tailors(tailor_id) ON DELETE SET NULL;
+
 -- ============================================================
 -- Seed data (from the original Vite site)
 -- ============================================================
@@ -238,3 +305,6 @@ INSERT INTO product_colors (product_id, color_name, color_hex, sort_order) VALUE
 (6,'Gold Shell','#D4AF37',1),
 (7,'Magenta Burst','#C84B31',1),
 (8,'Terracotta Floral','#C84B31',1);
+
+-- Custom orders: clothing can be customised, accessories can't (switch per product in admin).
+UPDATE products SET allow_custom = 1 WHERE product_cat <> 4;

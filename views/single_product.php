@@ -117,6 +117,17 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
           </button>
         </form>
 
+        <?php if ((int) $product['allow_custom']): ?>
+          <a class="purchase-custom-link" href="<?= url('views/custom_order.php?product=' . (int) $product['product_id']) ?>">
+            <i class="ri-scissors-cut-line"></i>
+            <span class="purchase-custom-text">
+              <strong>Customise this piece</strong>
+              <small>Another fabric, colour or size<?= is_logged_in() ? '' : ' · sign in to request' ?></small>
+            </span>
+            <i class="ri-arrow-right-s-line"></i>
+          </a>
+        <?php endif; ?>
+
         <?php if (!$soldOut && (int) $product['product_stock'] < LOW_STOCK_LIMIT): ?>
           <p style="font-size: 0.8rem; color: var(--accent-terracotta); margin: 0;">Only <?= (int) $product['product_stock'] ?> left in stock.</p>
         <?php endif; ?>

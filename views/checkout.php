@@ -2,19 +2,31 @@
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/CartController.php';
 require_once APP_ROOT . '/controllers/CustomerController.php';
+require_once APP_ROOT . '/controllers/CustomOrderController.php';
 
 require_customer();
 
-$checkoutCart = new CartController();
-$items = $checkoutCart->getCartItems(current_customer_id(), get_ip());
-if (!$items) {
-    flash('info', 'Your shopping bag is empty.');
-    redirect('views/all_products.php');
+// ?custom=N: pay for a quoted custom order on its own (from My Account > Custom Orders).
+$customId = int_param($_GET, 'custom');
+$customRequest = null;
+if ($customId > 0) {
+    $customRequest = (new CustomOrderController())->getQuotedRequest($customId, (int) current_customer_id());
+    if ($customRequest === null) {
+        flash('info', 'That custom order quote is no longer open.');
+        redirect('views/account/my_account.php?tab=custom');
+    }
+    $items = CustomOrderController::checkoutItems($customRequest);
+} else {
+    $items = (new CartController())->getCartItems(current_customer_id(), get_ip());
+    if (!$items) {
+        flash('info', 'Your shopping bag is empty.');
+        redirect('views/all_products.php');
+    }
 }
 
 // ?box=N: check out just that gift box (straight after building it, or from "My gift boxes").
 // The rest of the bag stays in the bag.
-$boxId = int_param($_GET, 'box');
+$boxId = $customId > 0 ? 0 : int_param($_GET, 'box');
 if ($boxId > 0) {
     $items = CartController::onlyBox($items, $boxId);
     if (!$items) {
@@ -46,7 +58,11 @@ require __DIR__ . '/layout/header.php';
 <div class="page-container checkout-page-container active" id="checkoutPage">
   <div class="checkout-split">
     <div class="checkout-form-column">
-      <?php if ($boxId > 0): ?>
+      <?php if ($customId > 0): ?>
+        <a href="<?= url('views/account/my_account.php?tab=custom') ?>" class="checkout-back-link">
+          <i class="ri-arrow-left-line"></i> My Custom Orders
+        </a>
+      <?php elseif ($boxId > 0): ?>
         <a href="<?= url('views/account/my_account.php?tab=gifts') ?>" class="checkout-back-link">
           <i class="ri-arrow-left-line"></i> My Gift Boxes
         </a>
@@ -63,6 +79,7 @@ require __DIR__ . '/layout/header.php';
         <?= csrf_field() ?>
         <input type="hidden" name="payment_method" id="paymentMethodInput" value="<?= e($val['payment']) ?>" />
         <?php if ($boxId > 0): ?><input type="hidden" name="box_id" value="<?= $boxId ?>" /><?php endif; ?>
+        <?php if ($customId > 0): ?><input type="hidden" name="custom_id" value="<?= $customId ?>" /><?php endif; ?>
 
         <section class="co-section is-open" id="coDelivery">
           <div class="co-section-head">
@@ -175,9 +192,11 @@ require __DIR__ . '/layout/header.php';
     </div>
 
     <aside class="checkout-summary-column">
-      <h2 class="checkout-summary-title"><?= $boxId > 0 ? 'Your Gift Box' : 'Order Summary' ?></h2>
+      <h2 class="checkout-summary-title"><?= $customId > 0 ? 'Your Custom Order' : ($boxId > 0 ? 'Your Gift Box' : 'Order Summary') ?></h2>
       <?php if ($boxId > 0): ?>
         <p class="co-scope-note"><i class="ri-gift-2-line"></i> You're checking out this gift box only. Anything else in your bag stays there.</p>
+      <?php elseif ($customId > 0): ?>
+        <p class="co-scope-note"><i class="ri-scissors-cut-line"></i> Made to order for you<?= $customRequest['lead_time'] ? ': ready in ' . e($customRequest['lead_time']) . ' after payment is confirmed' : '' ?>. Your shopping bag isn't affected.</p>
       <?php endif; ?>
       <div class="checkout-order-items">
         <?php foreach ($bag['boxes'] as $giftBox): ?>
@@ -205,7 +224,15 @@ require __DIR__ . '/layout/header.php';
             <img src="<?= e(product_img($item['product_image'])) ?>" alt="<?= e($item['product_title']) ?>" class="checkout-order-img" />
             <div class="checkout-order-details">
               <h4 class="checkout-order-name"><?= e($item['product_title']) ?></h4>
-              <p class="checkout-order-meta"><?= $item['color_name'] ? e($item['color_name']) . ' / ' : '' ?><?= e($item['size']) ?></p>
+              <?php if (!empty($item['custom_id'])): ?>
+                <ul class="custom-spec">
+                  <?php foreach (CustomOrderController::spec($item) as $label => $value): ?>
+                    <li><span><?= e($label) ?>:</span> <?= e($value) ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php else: ?>
+                <p class="checkout-order-meta"><?= $item['color_name'] ? e($item['color_name']) . ' / ' : '' ?><?= e($item['size']) ?></p>
+              <?php endif; ?>
               <span class="checkout-order-qty">Qty <?= (int) $item['qty'] ?></span>
             </div>
             <span class="checkout-order-price"><?= money($item['qty'] * $item['product_price']) ?></span>

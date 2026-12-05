@@ -59,4 +59,29 @@ class CustomerClass extends Database
         $this->execute('UPDATE customer SET customer_image = ? WHERE customer_id = ?', 'si', [$file, $id]);
         return true;
     }
+
+    /**
+     * Admin list of customer accounts (not staff), newest first, with how many orders each placed,
+     * what they spent (cancelled orders left out) and when they last ordered. $search matches name, email or phone.
+     */
+    public function getCustomersForAdmin(string $search = ''): array
+    {
+        $sql = "SELECT c.customer_id, c.customer_name, c.customer_email, c.customer_contact, c.customer_city, c.customer_image, c.created_at,
+                       COUNT(o.order_id) AS order_count,
+                       COALESCE(SUM(CASE WHEN o.order_status <> 'cancelled' THEN o.total END), 0) AS spent,
+                       MAX(o.order_date) AS last_order
+                  FROM customer c
+                  LEFT JOIN orders o ON o.customer_id = c.customer_id
+                 WHERE c.user_role = 2";
+        $types = '';
+        $params = [];
+        if ($search !== '') {
+            $sql .= ' AND (c.customer_name LIKE ? OR c.customer_email LIKE ? OR c.customer_contact LIKE ?)';
+            $like = '%' . $search . '%';
+            $types = 'sss';
+            $params = [$like, $like, $like];
+        }
+        $sql .= ' GROUP BY c.customer_id ORDER BY c.created_at DESC';
+        return $this->fetchAll($sql, $types, $params);
+    }
 }
