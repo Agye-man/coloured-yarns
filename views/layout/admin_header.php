@@ -3,7 +3,7 @@
  * Admin layout top half. Every admin view calls require_admin() BEFORE including this file.
  * Variables:
  *   $adminTitle    page heading
- *   $adminTab      'dashboard' | 'products' | 'categories' | 'orders' | 'custom' | 'tailors' | 'customers'
+ *   $adminTab      'dashboard' | 'products' | 'categories' | 'orders' | 'custom' | 'tailors' | 'customers' | 'reports' | 'settings'
  *   $adminActions  optional HTML for the right side of the heading row (e.g. the dashboard period filter)
  */
 $adminTitle = $adminTitle ?? 'Dashboard';
@@ -54,6 +54,8 @@ $adminCustomWaiting = (new CustomOrderClass())->countByStatus()['requested'];
         </a>
         <a class="admin-nav-item<?= admin_nav('tailors', $adminTab) ?>" href="<?= url('views/admin/tailors.php') ?>">Tailors</a>
         <a class="admin-nav-item<?= admin_nav('customers', $adminTab) ?>" href="<?= url('views/admin/customers.php') ?>">Customers</a>
+        <a class="admin-nav-item<?= admin_nav('reports', $adminTab) ?>" href="<?= url('views/admin/reports.php') ?>">Reports</a>
+        <a class="admin-nav-item<?= admin_nav('settings', $adminTab) ?>" href="<?= url('views/admin/settings.php') ?>">Settings</a>
       </nav>
 
       <div class="admin-sidebar-footer">

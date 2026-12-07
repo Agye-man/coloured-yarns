@@ -129,6 +129,28 @@ class ProductController
         return $this->model->deleteProduct($id);
     }
 
+    /**
+     * Quick edit from Admin > Categories. $d keys: cat (int), price (?float), old_price (?float), stock (?int).
+     * Same rules as the full product form. Returns an error message, or null once saved.
+     */
+    public function quickUpdate(int $id, array $d): ?string
+    {
+        if ($this->model->getCategoryById($d['cat']) === null) {
+            return 'Please choose a category.';
+        }
+        if ($d['price'] === null || $d['price'] <= 0) {
+            return 'Please enter a price above zero.';
+        }
+        if ($d['old_price'] !== null && $d['old_price'] <= $d['price']) {
+            return 'The "was" price must be higher than the price (or left empty).';
+        }
+        if ($d['stock'] === null || $d['stock'] < 0) {
+            return 'Please enter the stock as a whole number (0 or more).';
+        }
+        $this->model->quickUpdate($id, $d['cat'], $d['price'], $d['old_price'], $d['stock']);
+        return null;
+    }
+
     // ---------------- Admin: categories ----------------
     public function getCategoriesWithCounts(): array
     {

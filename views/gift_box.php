@@ -273,7 +273,7 @@ require __DIR__ . '/layout/header.php';
   <?php else: ?>
     <!-- Step 2: the box closes, then names for the tag, the note and delivery -->
     <div class="container shop-wide gb-note-layout">
-      <div class="gb-note-visual">
+      <section class="gb-note-visual" aria-label="Your gift box">
         <div class="gb-photo-stage size-<?= (int) $box['size'] ?> is-closed" id="gbStage">
           <img class="gb-photo" src="<?= url('images/giftbox/box_open.jpg') ?>" alt="" />
           <div class="gb-contents"><?= gift_box_contents($box, '', false) ?></div>
@@ -282,21 +282,32 @@ require __DIR__ . '/layout/header.php';
             <img src="<?= url('images/giftbox/box_closed.jpg') ?>" alt="" />
           </div>
           <div class="gb-tag" aria-hidden="true">
-            <div class="gb-tag-top">
-              <span class="gb-tag-brand">Coloured Yarns &amp; More</span>
-              <span class="gb-tag-pcs"><?= (int) $box['size'] ?> pcs</span>
-            </div>
-            <p class="gb-tag-to" id="gbTagTo" data-empty="A Gift From Accra"><?= $toValue !== '' ? 'For ' . e($toValue) : 'A Gift From Accra' ?></p>
-            <p class="gb-tag-from" id="gbTagFrom" data-empty="With love"><?= $fromValue !== '' ? 'With love from ' . e($fromValue) : 'With love' ?></p>
-            <p class="gb-tag-small" id="gbTagNote"<?= $noteValue === '' ? ' hidden' : '' ?>>A note is tucked inside</p>
-            <p class="gb-tag-small" id="gbTagPrices"<?= $hidePricesOld ? '' : ' hidden' ?>>Prices hidden on packing slip</p>
+            <span class="gb-tag-brand">Coloured Yarns &amp; More</span>
+            <p class="gb-tag-line"><span class="gb-tag-label">To</span><span class="gb-tag-name" id="gbTagTo"><?= e($toValue) ?></span></p>
+            <p class="gb-tag-line"><span class="gb-tag-label">From</span><span class="gb-tag-name" id="gbTagFrom"><?= e($fromValue) ?></span></p>
           </div>
         </div>
-        <p class="gb-note-caption">
-          <?= e($box['name']) ?> · <?= (int) $box['size'] ?> pieces ·
-          <a href="<?= url('views/gift_box.php') ?>">Open the box to change pieces</a>
-        </p>
-      </div>
+
+        <div class="gb-note-summary">
+          <div class="gb-note-summary-head">
+            <h2 class="gb-h2"><?= e($box['name']) ?></h2>
+            <p class="gb-count"><?= (int) $box['size'] ?> pieces, wrapped by hand</p>
+          </div>
+          <ul class="gb-list gb-note-list">
+            <?php foreach ($box['pieces'] as $piece): ?>
+              <li class="gb-list-item">
+                <img src="<?= e(product_img($piece['product']['product_image'])) ?>" alt="" />
+                <div class="gb-list-info">
+                  <span class="gb-list-title"><?= e($piece['product']['product_title']) ?></span>
+                  <span class="gb-list-meta"><?= $piece['color'] ? e($piece['color']['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span>
+                </div>
+                <span class="gb-list-price"><?= money($piece['product']['product_price']) ?></span>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <a class="gb-link-btn gb-change" href="<?= url('views/gift_box.php') ?>"><i class="ri-arrow-left-line" aria-hidden="true"></i> Change pieces</a>
+        </div>
+      </section>
 
       <form action="<?= url('actions/gift_box_action.php') ?>" method="POST" class="gb-finish" id="gbFinishForm">
         <?= csrf_field() ?>
@@ -341,11 +352,13 @@ require __DIR__ . '/layout/header.php';
         <dl class="gb-totals">
           <div><dt>Pieces (<?= (int) $box['size'] ?>)</dt><dd><?= money($box['items_total']) ?></dd></div>
           <div><dt>Gift wrapping</dt><dd><?= e($wrapLabel) ?></dd></div>
-          <div class="gb-total"><dt>Box total</dt><dd><?= money($box['total']) ?></dd></div>
         </dl>
 
-        <button type="submit" class="gb-close-btn">Add to bag &amp; checkout <i class="ri-arrow-right-line"></i></button>
-        <a class="gb-link-btn gb-back" href="<?= url('views/gift_box.php') ?>"><i class="ri-arrow-left-line"></i> Back to your box</a>
+        <!-- On phones this bar stays at the bottom of the screen while the form is in view -->
+        <div class="gb-finish-bar">
+          <div class="gb-finish-total"><span>Box total</span><strong><?= money($box['total']) ?></strong></div>
+          <button type="submit" class="gb-close-btn">Add to bag &amp; checkout <i class="ri-arrow-right-line"></i></button>
+        </div>
       </form>
     </div>
   <?php endif; ?>

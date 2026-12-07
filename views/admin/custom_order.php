@@ -37,6 +37,7 @@ if ($r['tailor_id'] !== null) {
     $tailorWa = 'https://wa.me/' . TailorController::waNumber($r['tailor_phone']) . '?text=' . rawurlencode(implode("\n", $job));
 }
 
+$adminActions = '<a class="btn btn-secondary btn-sm" href="' . url('views/admin/custom_orders.php') . '"><i class="ri-arrow-left-line"></i> Back to Custom Orders</a>';
 $adminTitle = 'Custom Order #' . $r['request_id'];
 $adminTab = 'custom';
 require __DIR__ . '/../layout/admin_header.php';
@@ -44,7 +45,6 @@ require __DIR__ . '/../layout/admin_header.php';
 <div class="admin-tab-panel active">
   <div class="admin-panel-header">
     <h3><span class="visually-hidden">Custom Order #<?= (int) $r['request_id'] ?></span> <span class="badge-status custom-<?= e($r['status']) ?>"><?= e($statusNames[$r['status']] ?? $r['status']) ?></span></h3>
-    <a class="btn btn-secondary btn-sm" href="<?= url('views/admin/custom_orders.php') ?>"><i class="ri-arrow-left-line"></i> Back to Custom Orders</a>
   </div>
 
   <div class="admin-card admin-custom-card">

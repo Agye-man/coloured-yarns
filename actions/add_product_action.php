@@ -11,8 +11,9 @@ verify_csrf();
 $ctrl = new ProductController();
 $data = read_product_form();
 
-$fail = function (string $message) use ($data): void {
-    keep_old(array_merge($data, ['price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
+$fromCats = ($_POST['from'] ?? '') === 'categories';
+$fail = function (string $message) use ($data, $fromCats): void {
+    keep_old(array_merge($data, ['from' => $fromCats ? 'categories' : '', 'price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
     flash('error', $message);
     redirect('views/admin/product.php');
 };
@@ -36,8 +37,8 @@ if (!$hover['ok']) {
 
 $data['image'] = $main['file'];
 $data['hover_image'] = $hover['file'];
-$ctrl->addProduct($data);
+$newId = $ctrl->addProduct($data);
 
 clear_old();
 flash('success', '"' . $data['title'] . '" was added to the catalog.');
-redirect('views/admin/products.php');
+redirect($fromCats ? 'views/admin/categories.php?open=' . $data['cat'] . '#product-' . $newId : 'views/admin/products.php');

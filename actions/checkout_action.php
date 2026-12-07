@@ -29,4 +29,4 @@ if (!$result['success']) {
 
 clear_old();
 $_SESSION['last_order_ref'] = $result['order_ref'];
-redirect('views/order_success.php?ref=' . urlencode($result['order_ref']));
+redirect('views/order_success.php?ref=' . urlencode($result['order_ref']) . '&placed=1');

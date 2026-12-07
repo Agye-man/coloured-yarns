@@ -17,9 +17,10 @@ if ($existing === null) {
 }
 
 $data = read_product_form();
+$fromCats = ($_POST['from'] ?? '') === 'categories';
 $back = 'views/admin/product.php?edit_id=' . $productId;
-$fail = function (string $message) use ($data, $back): void {
-    keep_old(array_merge($data, ['price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
+$fail = function (string $message) use ($data, $back, $fromCats): void {
+    keep_old(array_merge($data, ['from' => $fromCats ? 'categories' : '', 'price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
     flash('error', $message);
     redirect($back);
 };
@@ -52,4 +53,4 @@ if ($hover['file'] !== null) {
 
 clear_old();
 flash('success', '"' . $data['title'] . '" was updated.');
-redirect('views/admin/products.php');
+redirect($fromCats ? 'views/admin/categories.php?open=' . $data['cat'] . '#product-' . $productId : 'views/admin/products.php');

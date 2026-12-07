@@ -237,6 +237,13 @@ ALTER TABLE custom_requests
     ADD COLUMN assigned_at DATETIME NULL AFTER tailor_id,
     ADD CONSTRAINT fk_custom_tailor FOREIGN KEY (tailor_id) REFERENCES tailors(tailor_id) ON DELETE SET NULL;
 
+-- Site settings the admin can change (Settings page), e.g. the Christmas decorations.
+CREATE TABLE site_settings (
+    setting_key   VARCHAR(50)  NOT NULL PRIMARY KEY,
+    setting_value VARCHAR(255) NOT NULL DEFAULT '',
+    updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 -- ============================================================
 -- Seed data (from the original Vite site)
 -- ============================================================
@@ -308,3 +315,9 @@ INSERT INTO product_colors (product_id, color_name, color_hex, sort_order) VALUE
 
 -- Custom orders: clothing can be customised, accessories can't (switch per product in admin).
 UPDATE products SET allow_custom = 1 WHERE product_cat <> 4;
+
+-- Christmas theme starts switched off; the parts are ready for when the admin turns them on.
+INSERT INTO site_settings (setting_key, setting_value) VALUES
+('festive_on','0'), ('festive_snow','1'), ('festive_lights','1'), ('festive_snowmen','1'),
+('festive_bar','1'), ('festive_banner','1'),
+('festive_message','Merry Christmas from Accra! Free gift wrapping on every gift box.');

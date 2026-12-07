@@ -116,6 +116,9 @@ class ProductClass extends Database
             'price-high-low' => 'p.product_price DESC',
             'alpha-a-z'      => 'p.product_title ASC',
             'newest'         => 'p.product_id DESC',
+            'oldest'         => 'p.product_id ASC',
+            'category'       => 'c.cat_name ASC, p.product_title ASC',
+            'stock-low'      => 'p.product_stock ASC, p.product_title ASC',
         ];
         $sql .= ' ORDER BY ' . ($orderBy[$f['sort'] ?? ''] ?? 'p.product_id ASC');
 
@@ -225,6 +228,16 @@ class ProductClass extends Database
     public function deleteProduct(int $id): bool
     {
         return $this->execute('DELETE FROM products WHERE product_id = ?', 'i', [$id]) > 0;
+    }
+
+    /** The quick edit on Admin > Categories: category, price, "was" price and stock only. */
+    public function quickUpdate(int $id, int $catId, float $price, ?float $oldPrice, int $stock): void
+    {
+        $this->execute(
+            'UPDATE products SET product_cat = ?, product_price = ?, product_old_price = ?, product_stock = ? WHERE product_id = ?',
+            'iddii',
+            [$catId, $price, $oldPrice, $stock, $id]
+        );
     }
 
     /** Replace a product's sizes with the given list, in order. */

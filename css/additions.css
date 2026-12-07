@@ -545,3 +545,29 @@ a.btn-action { display: inline-flex; align-items: center; justify-content: cente
   .admin-custom-actions { grid-template-columns: 1fr; }
   .admin-custom-form.is-decline { border-left: 0; padding-left: 0; border-top: 1px dashed var(--border-light); padding-top: 24px; }
 }
+
+/* ---------- Sold out ---------- */
+.badge-sold-out { background: #2B2926; color: #fff; }
+.product-card.is-sold-out .product-img { filter: grayscale(0.6); opacity: 0.6; }
+.product-card.is-sold-out .hover-img { display: none; }
+.sold-out-veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+.sold-out-veil span {
+  background: rgba(255, 255, 255, 0.92); color: #2B2926; padding: 8px 16px;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.price-sold-out { margin-left: 8px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-terracotta); }
+.product-card.is-sold-out .price-regular, .product-card.is-sold-out .price-sale { color: var(--text-muted); }
+
+.purchase-sold-out {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px;
+  background: #F6F1EA; border-left: 3px solid var(--accent-terracotta); font-size: 0.84rem; line-height: 1.55; color: var(--text-dark);
+}
+#purchaseForm.is-sold-out .purchase-swatches-row,
+#purchaseForm.is-sold-out .purchase-sizes-row { opacity: 0.45; pointer-events: none; }
+
+/* Bag: a piece that sold out after it was added */
+.cart-item.is-short .cart-item-img { opacity: 0.5; filter: grayscale(0.6); }
+.cart-stock-warning { display: flex; gap: 5px; align-items: flex-start; margin: 4px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--accent-terracotta); font-weight: 500; }
+.cart-stock-block { margin: 0 0 10px; font-size: 0.8rem; line-height: 1.5; color: var(--accent-terracotta); }
+.cart-gift-pieces li.is-short { color: var(--text-muted); text-decoration: line-through; }
+.cart-gift-pieces li.is-short em { font-style: normal; text-decoration: none; display: inline-block; margin-left: 4px; font-size: 0.7rem; font-weight: 600; color: var(--accent-terracotta); }

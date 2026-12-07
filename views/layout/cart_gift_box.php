@@ -11,7 +11,7 @@
       <h4 class="cart-item-title"><?= e($giftBox['name']) ?></h4>
       <ul class="cart-gift-pieces">
         <?php foreach ($giftBox['items'] as $piece): ?>
-          <li><?= e($piece['product_title']) ?> <span><?= $piece['color_name'] ? e($piece['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span></li>
+          <li<?= !empty($piece['stock_short']) ? ' class="is-short"' : '' ?>><?= e($piece['product_title']) ?> <span><?= $piece['color_name'] ? e($piece['color_name']) . ' / ' : '' ?><?= e($piece['size']) ?></span><?= !empty($piece['stock_short']) ? ' <em>Sold out</em>' : '' ?></li>
         <?php endforeach; ?>
       </ul>
       <?php if ($giftBox['to'] !== '' || $giftBox['from'] !== ''): ?>
@@ -23,7 +23,9 @@
       <?php if ($giftBox['hide_prices']): ?>
         <p class="cart-gift-flag"><i class="ri-eye-off-line"></i> Prices hidden in the box</p>
       <?php endif; ?>
-      <?php if (!$giftBox['complete']): ?>
+      <?php if (!empty($giftBox['stock_short'])): ?>
+        <p class="cart-gift-warning">A piece in this box has sold out. Remove the box and build it again.</p>
+      <?php elseif (!$giftBox['complete']): ?>
         <p class="cart-gift-warning">A piece in this box is no longer available. Remove the box and build it again.</p>
       <?php endif; ?>
     </div>

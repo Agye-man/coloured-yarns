@@ -10,7 +10,98 @@ $cartOpen = ($_GET['cart'] ?? '') === 'open';
 $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOLD) * 100) : 0;
 ?>
   </div> <!-- /storefrontView -->
+  <?php $festive = $festive ?? ['snow' => false, 'snowmen' => false]; ?>
 
+  <?php if (!empty($festive['snowmen'])): ?>
+    <div class="xmas-ground" aria-hidden="true">
+      <svg class="xmas-bank" viewBox="0 0 1440 60" preserveAspectRatio="none">
+        <path d="M0 60 L0 34 C90 14 170 30 260 22 C360 12 430 32 540 26 C650 20 720 8 830 20 C930 30 1010 14 1120 18 C1230 22 1300 34 1440 24 L1440 60 Z" fill="#fff"/>
+        <path d="M0 34 C90 14 170 30 260 22 C360 12 430 32 540 26 C650 20 720 8 830 20 C930 30 1010 14 1120 18 C1230 22 1300 34 1440 24" fill="none" stroke="#DCE5EE" stroke-width="2"/>
+      </svg>
+      <svg class="xmas-scene xmas-scene--right" viewBox="0 0 360 150">
+        <g transform="translate(48 138) scale(1.15)">
+            <rect x="-4" y="-6" width="8" height="12" fill="#6B4A2E"/>
+            <path d="M0 -92 L26 -50 L14 -50 L34 -20 L18 -20 L40 6 L-40 6 L-18 -20 L-34 -20 L-14 -50 L-26 -50 Z" fill="#1F5A3A"/>
+            <path d="M0 -92 L12 -72 Q4 -66 -2 -72 Q-8 -66 -12 -72 Z M-26 -50 L26 -50 L22 -44 Q12 -40 4 -46 Q-6 -40 -14 -46 Q-20 -42 -22 -46 Z M-34 -20 L34 -20 L30 -14 Q18 -10 8 -16 Q-4 -10 -16 -16 Q-26 -12 -30 -16 Z" fill="#fff"/>
+            <circle cx="-8" cy="-36" r="2.6" fill="#E8463A"/><circle cx="10" cy="-30" r="2.6" fill="#F6C445"/><circle cx="-14" cy="-4" r="2.6" fill="#3D8BE0"/><circle cx="16" cy="-2" r="2.6" fill="#E8463A"/><circle cx="2" cy="-60" r="2.4" fill="#F6C445"/>
+            <path d="M0 -100 l3 7 7 0 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 0 z" fill="#F6C445"/>
+          </g>
+        <g transform="translate(102 140) scale(0.8)">
+            <rect x="-4" y="-6" width="8" height="12" fill="#6B4A2E"/>
+            <path d="M0 -92 L26 -50 L14 -50 L34 -20 L18 -20 L40 6 L-40 6 L-18 -20 L-34 -20 L-14 -50 L-26 -50 Z" fill="#1F5A3A"/>
+            <path d="M0 -92 L12 -72 Q4 -66 -2 -72 Q-8 -66 -12 -72 Z M-26 -50 L26 -50 L22 -44 Q12 -40 4 -46 Q-6 -40 -14 -46 Q-20 -42 -22 -46 Z M-34 -20 L34 -20 L30 -14 Q18 -10 8 -16 Q-4 -10 -16 -16 Q-26 -12 -30 -16 Z" fill="#fff"/>
+            <circle cx="-8" cy="-36" r="2.6" fill="#E8463A"/><circle cx="10" cy="-30" r="2.6" fill="#F6C445"/><circle cx="-14" cy="-4" r="2.6" fill="#3D8BE0"/><circle cx="16" cy="-2" r="2.6" fill="#E8463A"/><circle cx="2" cy="-60" r="2.4" fill="#F6C445"/>
+            <path d="M0 -100 l3 7 7 0 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 0 z" fill="#F6C445"/>
+          </g>
+        <g transform="translate(130 140)">
+            <rect x="0" y="-22" width="30" height="22" rx="2" fill="#C84B31"/>
+            <rect x="12.0" y="-22" width="6" height="22" fill="#F6C445"/>
+            <rect x="-2" y="-28" width="34" height="8" rx="2" fill="#C84B31" stroke="rgba(0,0,0,.08)"/>
+            <rect x="12.0" y="-28" width="6" height="8" fill="#F6C445"/>
+            <path d="M15.0 -28 q-12 -12 -14 -2 q2 6 14 2 q12 -12 14 -2 q-2 6 -14 2" fill="none" stroke="#F6C445" stroke-width="3"/>
+            <path d="M0 -28 h32 v3 q-15.0 4 -32 0 z" fill="#fff" opacity=".9"/>
+          </g>
+        <g transform="translate(170 32)"><g transform="translate(0 0)">
+            <circle cx="52" cy="88" r="24" fill="#fff" stroke="#D3DCE6" stroke-width="2"/>
+            <circle cx="52" cy="52" r="17" fill="#fff" stroke="#D3DCE6" stroke-width="2"/>
+            <circle cx="52" cy="82" r="2.2" fill="#2B2B2B"/><circle cx="52" cy="92" r="2.2" fill="#2B2B2B"/><circle cx="52" cy="102" r="2.2" fill="#2B2B2B"/>
+            <circle cx="46" cy="48" r="1.9" fill="#2B2B2B"/><circle cx="58" cy="48" r="1.9" fill="#2B2B2B"/>
+            <path d="M52 53 l11 3 -11 2 z" fill="#E07B2E"/>
+            <path d="M45 59 q7 5 14 0" stroke="#2B2B2B" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M36 66 q16 7 32 0 l0 6 q-16 7 -32 0 z" fill="#C84B31"/>
+            <path d="M60 70 l5 16 -6 1 -4 -15 z" fill="#B23A2E"/>
+            <rect x="39" y="33" width="26" height="4" rx="1" fill="#1F1F1F"/>
+            <rect x="43" y="17" width="18" height="17" rx="1.5" fill="#1F1F1F"/>
+            <rect x="43" y="28" width="18" height="3.5" fill="#2E6B3A"/>
+            <path class="xg-arm" d="M30 82 l-18 -16 M17 70 l-6 1 M17 70 l-1 -6" stroke="#6B4A2E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <path d="M74 82 l18 -10 M86 75 l5 -5" stroke="#6B4A2E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <g class="xg-small">
+              <circle cx="112" cy="97" r="16" fill="#fff" stroke="#D3DCE6" stroke-width="2"/>
+              <circle cx="112" cy="72" r="12" fill="#fff" stroke="#D3DCE6" stroke-width="2"/>
+              <circle cx="108" cy="70" r="1.6" fill="#2B2B2B"/><circle cx="116" cy="70" r="1.6" fill="#2B2B2B"/>
+              <path d="M112 74 l8 2 -8 1.5 z" fill="#E07B2E"/>
+              <path d="M100 66 q12 -18 24 0 z" fill="#1F4E8C"/>
+              <rect x="99" y="64" width="26" height="4" rx="2" fill="#F2F2F2" stroke="#D3DCE6"/>
+              <circle cx="112" cy="50" r="3.5" fill="#F2F2F2" stroke="#D3DCE6"/>
+              <circle cx="112" cy="93" r="1.8" fill="#2B2B2B"/><circle cx="112" cy="101" r="1.8" fill="#2B2B2B"/>
+            </g>
+          </g></g>
+        <g transform="translate(312 140)">
+            <rect x="0" y="-18" width="24" height="18" rx="2" fill="#1F5A3A"/>
+            <rect x="9.0" y="-18" width="6" height="18" fill="#E8463A"/>
+            <rect x="-2" y="-24" width="28" height="8" rx="2" fill="#1F5A3A" stroke="rgba(0,0,0,.08)"/>
+            <rect x="9.0" y="-24" width="6" height="8" fill="#E8463A"/>
+            <path d="M12.0 -24 q-12 -12 -14 -2 q2 6 14 2 q12 -12 14 -2 q-2 6 -14 2" fill="none" stroke="#E8463A" stroke-width="3"/>
+            <path d="M0 -24 h26 v3 q-12.0 4 -26 0 z" fill="#fff" opacity=".9"/>
+          </g>
+      </svg>
+      <svg class="xmas-scene xmas-scene--left" viewBox="0 0 160 150">
+        <g transform="translate(46 140) scale(0.95)">
+            <rect x="-4" y="-6" width="8" height="12" fill="#6B4A2E"/>
+            <path d="M0 -92 L26 -50 L14 -50 L34 -20 L18 -20 L40 6 L-40 6 L-18 -20 L-34 -20 L-14 -50 L-26 -50 Z" fill="#1F5A3A"/>
+            <path d="M0 -92 L12 -72 Q4 -66 -2 -72 Q-8 -66 -12 -72 Z M-26 -50 L26 -50 L22 -44 Q12 -40 4 -46 Q-6 -40 -14 -46 Q-20 -42 -22 -46 Z M-34 -20 L34 -20 L30 -14 Q18 -10 8 -16 Q-4 -10 -16 -16 Q-26 -12 -30 -16 Z" fill="#fff"/>
+            <circle cx="-8" cy="-36" r="2.6" fill="#E8463A"/><circle cx="10" cy="-30" r="2.6" fill="#F6C445"/><circle cx="-14" cy="-4" r="2.6" fill="#3D8BE0"/><circle cx="16" cy="-2" r="2.6" fill="#E8463A"/><circle cx="2" cy="-60" r="2.4" fill="#F6C445"/>
+            <path d="M0 -100 l3 7 7 0 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 0 z" fill="#F6C445"/>
+          </g>
+        <g transform="translate(84 140)">
+            <rect x="0" y="-20" width="26" height="20" rx="2" fill="#1F4E8C"/>
+            <rect x="10.0" y="-20" width="6" height="20" fill="#F6C445"/>
+            <rect x="-2" y="-26" width="30" height="8" rx="2" fill="#1F4E8C" stroke="rgba(0,0,0,.08)"/>
+            <rect x="10.0" y="-26" width="6" height="8" fill="#F6C445"/>
+            <path d="M13.0 -26 q-12 -12 -14 -2 q2 6 14 2 q12 -12 14 -2 q-2 6 -14 2" fill="none" stroke="#F6C445" stroke-width="3"/>
+            <path d="M0 -26 h28 v3 q-13.0 4 -28 0 z" fill="#fff" opacity=".9"/>
+          </g>
+        <g transform="translate(116 140)">
+            <rect x="0" y="-14" width="20" height="14" rx="2" fill="#C84B31"/>
+            <rect x="7.0" y="-14" width="6" height="14" fill="#fff"/>
+            <rect x="-2" y="-20" width="24" height="8" rx="2" fill="#C84B31" stroke="rgba(0,0,0,.08)"/>
+            <rect x="7.0" y="-20" width="6" height="8" fill="#fff"/>
+            <path d="M10.0 -20 q-12 -12 -14 -2 q2 6 14 2 q12 -12 14 -2 q-2 6 -14 2" fill="none" stroke="#fff" stroke-width="3"/>
+            <path d="M0 -20 h22 v3 q-10.0 4 -22 0 z" fill="#fff" opacity=".9"/>
+          </g>
+      </svg>
+    </div>
+  <?php endif; ?>
   <footer class="footer" id="mainFooter">
     <div class="container">
       <div class="footer-grid<?= (page_enabled('about') || page_enabled('contact')) ? '' : ' footer-grid-3' ?>">
@@ -112,7 +203,7 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
             <?php require __DIR__ . '/cart_gift_box.php'; ?>
           <?php endforeach; ?>
           <?php foreach ($bag['lines'] as $line): ?>
-            <div class="cart-item">
+            <div class="cart-item<?= $line['stock_short'] ? ' is-short' : '' ?>">
               <img src="<?= e(product_img($line['product_image'])) ?>" alt="<?= e($line['product_title']) ?>" class="cart-item-img" />
               <div class="cart-item-info">
                 <div>
@@ -120,6 +211,11 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
                   <p class="cart-item-options">
                     <?= $line['color_name'] ? 'Color: ' . e($line['color_name']) . ' / ' : '' ?>Size: <?= e($line['size']) ?>
                   </p>
+                  <?php if ($line['stock_short']): ?>
+                    <p class="cart-stock-warning"><i class="ri-error-warning-line" aria-hidden="true"></i>
+                      <?= $line['stock_left'] === 0 ? 'Sold out. Please remove it to check out.' : 'Only ' . $line['stock_left'] . ' left. Please lower the quantity.' ?>
+                    </p>
+                  <?php endif; ?>
                 </div>
                 <div class="cart-item-actions">
                   <div class="quantity-selector">
@@ -174,6 +270,9 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
       </div>
       <?php if ($cartItems && is_admin()): ?>
         <p style="font-size: .85rem; margin: 0;">You are signed in as the shop owner. <a href="<?= url('logout.php') ?>">Log out</a> and sign in with a customer account to check out.</p>
+      <?php elseif ($cartItems && $bag['stock_problem']): ?>
+        <p class="cart-stock-block">Some pieces in your bag have sold out. Remove them or lower the quantity to check out.</p>
+        <button class="btn btn-primary" type="button" disabled style="width: 100%; opacity: .5; cursor: not-allowed;">Proceed to Checkout</button>
       <?php elseif ($cartItems && !is_logged_in()): ?>
         <a class="btn btn-primary" href="<?= url('views/checkout.php') ?>" style="width: 100%; text-align: center;">Log in to Checkout</a>
       <?php elseif ($cartItems): ?>
@@ -213,6 +312,10 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
   <script>window.CY_FLASHES = <?= json_encode(take_flashes(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
   <script src="<?= asset('js/validate.js') ?>"></script>
   <script src="<?= asset('js/main.js') ?>"></script>
+  <?php if ($festive['snow']): ?>
+    <canvas class="festive-snow" id="festiveSnow" aria-hidden="true"></canvas>
+    <script src="<?= asset('js/festive.js') ?>" defer></script>
+  <?php endif; ?>
   <?php clear_old(); ?>
 </body>
 </html>

@@ -219,6 +219,31 @@ class OrderController
         ];
     }
 
+    /** Customers may cancel their own order until it is dispatched. */
+    public const CUSTOMER_CANCELLABLE = ['pending', 'confirmed'];
+
+    public static function customerCanCancel(array $order): bool
+    {
+        return in_array($order['order_status'], self::CUSTOMER_CANCELLABLE, true);
+    }
+
+    /**
+     * The customer cancels their order (the caller has already checked it is theirs).
+     * Stock goes back the same way as when the shop cancels.
+     */
+    public function cancelByCustomer(array $order): array
+    {
+        if (!self::customerCanCancel($order)) {
+            return ['success' => false, 'error' => $order['order_status'] === 'cancelled'
+                ? 'This order is already cancelled.'
+                : 'This order is already on its way, so it can no longer be cancelled. Please contact us if you need help.'];
+        }
+        if (!$this->orders->cancelIfStatus((int) $order['order_id'], self::CUSTOMER_CANCELLABLE)) {
+            return ['success' => false, 'error' => 'This order was dispatched a moment ago, so it can no longer be cancelled. Please contact us if you need help.'];
+        }
+        return ['success' => true];
+    }
+
     /** Move an order to a new status if the workflow allows it. */
     public function changeStatus(int $orderId, string $newStatus): array
     {

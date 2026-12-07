@@ -35,7 +35,7 @@ require __DIR__ . '/../layout/admin_header.php';
                 <?= e($c['customer_name']) ?>
                 <a class="dash-sub" href="mailto:<?= e($c['customer_email']) ?>"><?= e($c['customer_email']) ?></a>
               </td>
-              <td><?= $c['customer_contact'] ? '<a class="dash-ref" href="tel:' . e($c['customer_contact']) . '">' . e($c['customer_contact']) . '</a>' : '-' ?></td>
+              <td><?= $c['customer_contact'] ? '<a class="dash-tel" href="tel:' . e($c['customer_contact']) . '">' . e($c['customer_contact']) . '</a>' : '-' ?></td>
               <td><?= e($c['customer_city'] ?: '-') ?></td>
               <td><?= e(date('d.m.Y', strtotime($c['created_at']))) ?></td>
               <td class="num">

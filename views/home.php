@@ -54,6 +54,31 @@ require __DIR__ . '/layout/header.php';
     </div>
   </section>
 
+  <?php if ($festive['banner']): ?>
+    <section class="xmas-edit">
+      <div class="container xmas-edit-inner">
+        <div class="xmas-edit-text">
+          <span class="xmas-edit-kicker"><i class="ri-sparkling-2-line" aria-hidden="true"></i> The Christmas Edit</span>
+          <h2 class="xmas-edit-title">Give something handmade this Christmas</h2>
+          <p class="xmas-edit-lead">Fill a gift box with pieces they'll love, add a note in your own words, and we'll wrap it for free. Want it in their size or favourite colour? We can make it for them.</p>
+          <div class="xmas-edit-cta">
+            <a href="<?= url('views/gift_box.php') ?>" class="btn xmas-btn-gold">Build a gift box</a>
+            <a href="<?= url('views/all_products.php') ?>" class="xmas-edit-link">Shop all pieces <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+          </div>
+          <ul class="xmas-edit-points">
+            <li><i class="ri-gift-2-line" aria-hidden="true"></i> Free gift wrapping</li>
+            <li><i class="ri-quill-pen-line" aria-hidden="true"></i> Your note, inside the box</li>
+            <li><i class="ri-scissors-cut-line" aria-hidden="true"></i> Made to their size</li>
+          </ul>
+        </div>
+        <a class="xmas-edit-photo" href="<?= url('views/gift_box.php') ?>" tabindex="-1" aria-hidden="true">
+          <img src="<?= url('images/giftbox/box_closed.jpg') ?>" alt="" loading="lazy" />
+          <span class="xmas-tag">Wrapped<br>with love</span>
+        </a>
+      </div>
+    </section>
+  <?php endif; ?>
+
   <section class="section-padding container">
     <div class="text-center">
       <h2 class="section-title">The Collections</h2>

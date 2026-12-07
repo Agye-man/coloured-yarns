@@ -214,20 +214,52 @@ class OrderClass extends Database
         try {
             $this->execute('UPDATE orders SET order_status = ? WHERE order_id = ?', 'si', [$newStatus, $orderId]);
             if ($newStatus === 'cancelled') {
-                foreach ($this->getOrderItems($orderId) as $item) {
-                    // Made-to-order pieces were never taken from stock.
-                    if ($item['product_id'] !== null && $item['custom_id'] === null) {
-                        $this->execute(
-                            'UPDATE products SET product_stock = product_stock + ? WHERE product_id = ?',
-                            'ii', [$item['qty'], $item['product_id']]
-                        );
-                    }
-                }
+                $this->restock($orderId);
             }
             $this->conn->commit();
         } catch (Throwable $e) {
             $this->conn->rollback();
             throw $e;
+        }
+    }
+
+    /**
+     * Cancel an order only while it is still in one of $allowedStatuses (the customer's own cancel).
+     * The status check and the change happen in one statement, so an order the shop dispatches at the
+     * same moment is never cancelled. Returns false when the order had already moved on.
+     */
+    public function cancelIfStatus(int $orderId, array $allowedStatuses): bool
+    {
+        $marks = implode(',', array_fill(0, count($allowedStatuses), '?'));
+        $this->conn->begin_transaction();
+        try {
+            $changed = $this->execute(
+                "UPDATE orders SET order_status = 'cancelled' WHERE order_id = ? AND order_status IN ($marks)",
+                'i' . str_repeat('s', count($allowedStatuses)), array_merge([$orderId], $allowedStatuses)
+            );
+            if ($changed !== 1) {
+                $this->conn->rollback();
+                return false;
+            }
+            $this->restock($orderId);
+            $this->conn->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Put a cancelled order's pieces back in stock. Made-to-order pieces were never taken from stock. */
+    private function restock(int $orderId): void
+    {
+        foreach ($this->getOrderItems($orderId) as $item) {
+            if ($item['product_id'] !== null && $item['custom_id'] === null) {
+                $this->execute(
+                    'UPDATE products SET product_stock = product_stock + ? WHERE product_id = ?',
+                    'ii', [$item['qty'], $item['product_id']]
+                );
+            }
         }
     }
 }

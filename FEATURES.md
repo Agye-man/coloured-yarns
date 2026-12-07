@@ -61,7 +61,7 @@ Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 - [ ] F14 fabric stock in yards
 - [ ] F15 tailors and sewing job assignment
 - [ ] F16 customer, discount code and review management
-- [ ] F17 sales reports with CSV export
+- [x] F17 sales reports with CSV export (views/admin/reports.php, ReportsController; downloads via actions/export_report_action.php)
 - [ ] Lab extra: recommendations ("recently bought" / AI)
 
 ### Content to fix before launch (from the customer-view check, 2026-12-04)

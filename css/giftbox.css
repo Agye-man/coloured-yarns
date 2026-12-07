@@ -168,23 +168,24 @@
   border: 1px solid rgba(160, 135, 100, .2);
   transform: rotate(-3deg);
 }
-.gb-tag-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.gb-tag-brand { font-size: clamp(0.55rem, 2.3cqw, 0.72rem); font-weight: 600; color: var(--accent-terracotta); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gb-tag-pcs { font-size: clamp(0.5rem, 2.1cqw, 0.68rem); color: var(--text-light); letter-spacing: 0.08em; white-space: nowrap; }
-.gb-tag-to {
-  margin: 2.2cqw 0 0; padding-bottom: 2.4cqw;
-  border-bottom: 1px solid rgba(160, 135, 100, .25);
-  font-family: var(--gb-serif); font-weight: 500; font-size: clamp(1rem, 5.2cqw, 1.6rem); line-height: 1.1; color: #1f2433;
+.gb-tag-brand {
+  display: block; margin-bottom: 2.6cqw;
+  font-size: clamp(0.55rem, 2.3cqw, 0.72rem); font-weight: 600; color: var(--accent-terracotta); letter-spacing: 0.02em; line-height: 1.3;
+}
+/* "To: ____" / "From: ____": a label, then the name written on a ruled line */
+.gb-tag-line { display: flex; align-items: baseline; gap: 1.6cqw; margin: 2cqw 0 0; }
+.gb-tag-label {
+  flex: none; min-width: 8.5cqw;
+  font-size: clamp(0.55rem, 2.3cqw, 0.72rem); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-light);
+}
+.gb-tag-label::after { content: ':'; }
+.gb-tag-name {
+  flex: 1; min-width: 0; min-height: 1.25em; padding-bottom: 0.5cqw;
+  border-bottom: 1px solid rgba(160, 135, 100, .4);
+  font-family: var(--gb-serif); font-style: italic; font-size: clamp(0.85rem, 4cqw, 1.25rem); line-height: 1.15; color: #1f2433;
   overflow: hidden; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;  /* a long name wraps onto a second line */
 }
-.gb-tag-from {
-  margin: 2.4cqw 0 0;
-  font-family: var(--gb-serif); font-style: italic; font-size: clamp(0.85rem, 3.9cqw, 1.15rem); color: #3b3a40;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.gb-tag-small { margin: 1.4cqw 0 0; font-size: clamp(0.55rem, 2.2cqw, 0.7rem); color: var(--text-light); }
-.gb-tag-small[hidden] { display: none; }
 
 .gb-photo-stage.is-closed .gb-lid { transform: none; opacity: 1; }
 .gb-photo-stage.is-closed .gb-tag { transform: rotate(-3deg); opacity: 1; }
@@ -312,19 +313,36 @@
 .gb-close-btn:hover { background: #000; color: #fff; }
 
 /* ---- Step 2: closed box on the left, note & delivery on the right ---- */
+/* Same frame as step 1: the box fills the left, the form sits in the panel on the right. */
 .gb-note-layout {
   display: grid;
-  grid-template-columns: minmax(0, 440px) minmax(0, 620px);
-  justify-content: center;
-  gap: 72px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 56px;
   align-items: start;
 }
-.gb-note-visual { position: sticky; top: calc(var(--header-height) + 20px); }
+/* The box and the list of what's inside sit side by side, so the left side is used */
+.gb-note-visual {
+  position: sticky; top: calc(var(--header-height) + 20px);
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(280px, 1fr);
+  gap: 36px;
+  align-items: start;
+}
 .gb-note-visual .gb-photo-stage { --z: 1.4; }
-.gb-note-caption { margin: 14px 0 0; font-size: 0.84rem; color: var(--text-muted); text-align: center; }
-.gb-note-caption a { color: var(--text-dark); text-underline-offset: 3px; }
+.gb-note-summary-head { margin-bottom: 14px; }
+.gb-note-summary .gb-change { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; }
+/* Grid and flex items may shrink below their content, so nothing pushes past the screen edge */
+.gb-note-layout > *, .gb-note-visual > *, .gb-names > *, .gb-field input { min-width: 0; }
+.gb-field input { width: 100%; }
+.gb-note-list { margin: 0; border-bottom: 1px solid var(--border-light); }
+.gb-note-list .gb-list-item { grid-template-rows: auto; }
+.gb-note-list .gb-list-item img { grid-row: auto; }
 
-.gb-finish { display: flex; flex-direction: column; gap: 0; margin: 0; }
+.gb-finish {
+  display: flex; flex-direction: column; gap: 0; margin: 0;
+  background: var(--bg-secondary); border: 1px solid var(--border-light);
+  padding: 28px 28px 22px;
+}
 .gb-finish-section { display: flex; flex-direction: column; gap: 10px; padding: 0 0 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); }
 .gb-finish-title { margin: 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dark); }
 .gb-finish-title span { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); }
@@ -346,6 +364,12 @@
 .gb-delivery { display: flex; gap: 12px; margin: 0; font-size: 0.86rem; line-height: 1.55; color: var(--text-muted); }
 .gb-delivery i { font-size: 1.3rem; color: var(--accent-terracotta); line-height: 1.2; }
 .gb-finish .gb-totals { border-top: 0; padding-top: 0; }
+.gb-finish-total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 10px 0 0; border-top: 1px solid var(--border-light); margin-top: 6px;
+  font-size: 0.95rem; font-weight: 600; color: var(--text-dark);
+}
+.gb-finish-total span { font-weight: 600; }
 .gb-back { align-self: center; margin-top: 16px; display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---- Piece list + totals ---- */
@@ -410,17 +434,42 @@
   .gb-layout { grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; }
   .gb-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Narrower: the list of pieces moves under the box */
+@media (max-width: 1250px) {
+  .gb-note-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px; }
+  .gb-note-visual { grid-template-columns: 1fr; gap: 24px; max-width: 520px; }
+}
 @media (max-width: 1100px) {
   .gb-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gb-note-layout { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 40px; }
 }
 @media (max-width: 900px) {
   .gb-layout, .gb-note-layout { grid-template-columns: 1fr; }
   .gb-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gb-panel { position: static; order: -1; }
-  .gb-note-visual { position: static; max-width: 400px; width: 100%; margin: 0 auto; }
+  /* Phones and tablets: box and list side by side again (box smaller), then the form, flat */
+  .gb-note-visual {
+    position: static; max-width: none;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; align-items: center;
+  }
+  .gb-finish { background: none; border: 0; padding: 8px 0 0; }
+  /* 16px stops iPhones zooming in when a field is tapped */
+  .gb-field input, .gb-finish textarea { font-size: 16px; }
+  .gb-finish-bar {
+    position: sticky; bottom: 0; z-index: 5;
+    display: flex; align-items: center; gap: 16px;
+    margin: 0 -40px; padding: 12px 40px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg-primary); border-top: 1px solid var(--border-light);
+    box-shadow: 0 -10px 24px -18px rgba(0, 0, 0, 0.35);
+  }
+  .gb-finish-total { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; margin: 0; white-space: nowrap; }
+  .gb-finish-total span { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+  .gb-finish-total strong { font-size: 1.05rem; }
+  .gb-finish-bar .gb-close-btn { flex: 1; margin-top: 0; height: 48px; font-size: 0.78rem; letter-spacing: 0.06em; }
   .gb-panel .gb-photo-stage { max-width: 520px; margin-left: auto; margin-right: auto; }
   .gb-sizes { grid-template-columns: 1fr; max-width: 420px; }
+}
+@media (max-width: 768px) {
+  .gb-finish-bar { margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
 }
 @media (max-width: 560px) {
   .gb-title { font-size: 1.5rem; }
@@ -434,6 +483,12 @@
   .gb-product-options { flex-direction: column; }
   .gb-select[name="size"] { flex: 1 1 auto; }
   .gb-card-name { font-size: 0.8rem; }
+  /* Phone: the box on top (not the full screen), the list underneath */
+  .gb-note-visual { grid-template-columns: 1fr; gap: 18px; }
+  .gb-note-visual .gb-photo-stage { width: min(100%, 300px); margin: 0 auto; }
+  .gb-finish-bar .gb-close-btn { font-size: 0.72rem; letter-spacing: 0.04em; padding: 0 10px; }
+}
+@media (max-width: 360px) {
   .gb-names { grid-template-columns: 1fr; }
 }
 

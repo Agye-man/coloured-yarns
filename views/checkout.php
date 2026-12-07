@@ -36,6 +36,10 @@ if ($boxId > 0) {
 }
 
 $bag = CartController::summarize($items);
+if ($bag['stock_problem']) {
+    flash('error', 'Some pieces in your bag have sold out. Remove them or lower the quantity, then check out.');
+    redirect('views/all_products.php?cart=open');
+}
 $deliveryFee = CartController::deliveryFee($bag['items_subtotal']);
 
 // Pre-fill from the customer's profile when logged in, or from the last attempt.

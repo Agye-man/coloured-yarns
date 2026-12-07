@@ -15,6 +15,13 @@ if ($editId && $product === null) {
 }
 $isEdit = $product !== null;
 
+// Opened from Admin > Categories: go back there afterwards, and preselect that category for a new product.
+$fromCats = ($_GET['from'] ?? '') === 'categories' || ($_SESSION['old']['from'] ?? '') === 'categories';
+$presetCat = $isEdit ? 0 : int_param($_GET, 'cat');
+$backUrl = $fromCats
+    ? url('views/admin/categories.php' . (($isEdit ? (int) $product['product_cat'] : $presetCat) ? '?open=' . ($isEdit ? (int) $product['product_cat'] : $presetCat) : ''))
+    : url('views/admin/products.php');
+
 // Values: from the last failed submit first, then the saved product, then blanks.
 $hasOld = isset($_SESSION['old']['title']);
 $v = fn (string $key, string $col, $default = '') => $hasOld ? old($key) : (string) ($product[$col] ?? $default);
@@ -27,19 +34,19 @@ if (!$colors) {
     $colors = [['id' => 0, 'name' => '', 'hex' => '#C84B31']];
 }
 
+$adminActions = '<a class="btn btn-secondary btn-sm" href="' . $backUrl . '"><i class="ri-arrow-left-line"></i> Back to ' . ($fromCats ? 'Categories' : 'Products') . '</a>';
 $adminTitle = $isEdit ? 'Edit Product' : 'Add New Product';
 $adminTab = 'products';
 require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
-  <div class="admin-panel-header">
-    <h3 class="visually-hidden"><?= e($adminTitle) ?></h3>
-    <a class="btn btn-secondary btn-sm" href="<?= url('views/admin/products.php') ?>"><i class="ri-arrow-left-line"></i> Back to Products</a>
-  </div>
 
   <div class="admin-card admin-form-card">
     <form id="adminProductForm" action="<?= url($isEdit ? 'actions/update_product_action.php' : 'actions/add_product_action.php') ?>" method="POST" enctype="multipart/form-data" novalidate>
       <?= csrf_field() ?>
+      <?php if ($fromCats): ?>
+        <input type="hidden" name="from" value="categories" />
+      <?php endif; ?>
       <?php if ($isEdit): ?>
         <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
       <?php endif; ?>
@@ -55,7 +62,7 @@ require __DIR__ . '/../layout/admin_header.php';
           <select id="formProductCategory" name="cat" required>
             <option value="">Select Category</option>
             <?php foreach ($categories as $cat): ?>
-              <option value="<?= (int) $cat['cat_id'] ?>"<?= $v('cat', 'product_cat') === (string) $cat['cat_id'] ? ' selected' : '' ?>><?= e($cat['cat_name']) ?></option>
+              <option value="<?= (int) $cat['cat_id'] ?>"<?= $v('cat', 'product_cat', $presetCat ? (string) $presetCat : '') === (string) $cat['cat_id'] ? ' selected' : '' ?>><?= e($cat['cat_name']) ?></option>
             <?php endforeach; ?>
           </select>
           <small class="field-error" data-for="formProductCategory"></small>
@@ -180,7 +187,7 @@ require __DIR__ . '/../layout/admin_header.php';
       </div>
 
       <div class="form-modal-footer">
-        <a class="btn btn-secondary" href="<?= url('views/admin/products.php') ?>">Cancel</a>
+        <a class="btn btn-secondary" href="<?= $backUrl ?>">Cancel</a>
         <button type="submit" class="btn btn-primary">Save Product</button>
       </div>
     </form>

@@ -6,13 +6,24 @@
  *   $activeNav  - 'home' | 'shop' | 'gift' | 'fabrics' | 'about' | 'contact'
  *   $pageCss    - extra stylesheets for this page only, e.g. ['css/giftbox.css']
  *   $bodyClass  - extra class on <body>
+ * Also adds the Christmas decorations (lights here, snow and snowmen in footer.php) when they are on.
  */
 require_once APP_ROOT . '/controllers/CartController.php';
+require_once APP_ROOT . '/controllers/SettingsController.php';
 
 $pageTitle = $pageTitle ?? 'Coloured Yarns and More | Handmade African Fashion & Accessories';
 $activeNav = $activeNav ?? '';
 $bodyClass = $bodyClass ?? '';
 $pageCss = $pageCss ?? [];
+
+// Christmas theme (switched on in Admin > Settings). Body classes let festive.css place each part.
+$festive = SettingsController::festive();
+if ($festive['on']) {
+    $pageCss[] = 'css/festive.css';
+    $bodyClass = trim($bodyClass . ' is-festive'
+        . ($festive['bar'] ? ' xmas-has-bar' : '')
+        . ($festive['lights'] ? ' xmas-decor' : ''));
+}
 
 $cartCtrl = new CartController();
 $shopperId = current_customer_id();
@@ -46,6 +57,14 @@ function nav_active(string $name, string $active): string
 <body class="<?= e($bodyClass) ?>" data-base-url="<?= e(BASE_URL) ?>">
 
   <header class="header" id="mainHeader">
+    <?php if ($festive['bar']): ?>
+      <div class="xmas-bar">
+        <i class="ri-snowflake-line" aria-hidden="true"></i>
+        <span class="xmas-bar-text"><?= e($festive['message']) ?></span>
+        <a class="xmas-bar-link" href="<?= url('views/gift_box.php') ?>">Build a gift box <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+        <i class="ri-snowflake-line" aria-hidden="true"></i>
+      </div>
+    <?php endif; ?>
     <form class="mobile-search-bar" id="mobileSearchBar" action="<?= url('views/search_results.php') ?>" method="GET" role="search" hidden>
       <i class="ri-search-line" aria-hidden="true"></i>
       <input type="search" name="q" value="<?= e($searchQuery) ?>" placeholder="What are you looking for?" maxlength="100" required aria-label="Search products" />
@@ -144,6 +163,17 @@ function nav_active(string $name, string $active): string
       </div>
     </div>
 
+    <?php if ($festive['lights']): ?>
+      <div class="xmas-roof" aria-hidden="true">
+        <div class="xmas-snowline"></div>
+        <div class="xmas-lights"><?php for ($b = 0; $b < 40; $b++): ?><i><b></b></i><?php endfor; ?></div>
+        <div class="xmas-baubles">
+          <?php foreach ([['l', 3, 46, 'red'], ['l', 7.5, 92, 'gold'], ['r', 3, 70, 'green'], ['r', 7.5, 38, 'red']] as [$side, $pos, $drop, $tone]): ?>
+            <span class="xmas-bauble is-<?= $tone ?>" style="<?= $side === 'l' ? 'left' : 'right' ?>: <?= $pos ?>%; --drop: <?= $drop ?>px;"><b></b></span>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php endif; ?>
   </header>
 
   <div id="storefrontView" class="view-panel">

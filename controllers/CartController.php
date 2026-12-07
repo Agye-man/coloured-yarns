@@ -91,9 +91,28 @@ class CartController
      *   items_subtotal price of every piece (loose and boxed); free delivery is based on this
      *   wrap_total     gift wrapping fees of all boxes
      *   subtotal       items_subtotal + wrap_total
+     *   stock_problem  true when a piece has sold out (or has fewer left than the bag holds) since it was added
+     * Each row also gets 'stock_short' (bool) and 'stock_left' (int).
      */
     public static function summarize(array $items): array
     {
+        // Stock is per product, so add up what the whole bag needs of each one (loose and boxed).
+        // Made-to-order lines (custom_id) never use stock.
+        $needed = [];
+        foreach ($items as $item) {
+            if (empty($item['custom_id']) && isset($item['product_stock'])) {
+                $needed[(int) $item['p_id']] = ($needed[(int) $item['p_id']] ?? 0) + (int) $item['qty'];
+            }
+        }
+        $stockProblem = false;
+        foreach ($items as &$item) {
+            $tracked = empty($item['custom_id']) && isset($item['product_stock']);
+            $item['stock_left'] = $tracked ? max(0, (int) $item['product_stock']) : 0;
+            $item['stock_short'] = $tracked && $needed[(int) $item['p_id']] > (int) $item['product_stock'];
+            $stockProblem = $stockProblem || $item['stock_short'];
+        }
+        unset($item);
+
         $lines = [];
         $boxes = [];
         $itemsSubtotal = 0.0;
@@ -127,6 +146,7 @@ class CartController
         $wrapTotal = 0.0;
         foreach ($boxes as &$box) {
             $box['complete'] = count($box['items']) === $box['size'];
+            $box['stock_short'] = (bool) array_filter(array_column($box['items'], 'stock_short'));
             $wrapTotal += $box['wrap_fee'];
         }
         unset($box);
@@ -136,6 +156,7 @@ class CartController
             'items_subtotal' => round($itemsSubtotal, 2),
             'wrap_total'     => round($wrapTotal, 2),
             'subtotal'       => round($itemsSubtotal + $wrapTotal, 2),
+            'stock_problem'  => $stockProblem,
         ];
     }
 
@@ -166,8 +187,11 @@ class CartController
             $this->cart->removeFromCart($cartId, $customerId, $ip);
             return ['success' => true, 'type' => 'info', 'message' => 'Item removed from your bag.'];
         }
-        if ($newQty > (int) $line['product_stock']) {
-            return ['success' => false, 'type' => 'info', 'message' => 'Only ' . (int) $line['product_stock'] . ' available in stock.'];
+        // Only adding is capped: lowering must always work, even when stock dropped below the bag amount.
+        if ($delta > 0 && $newQty > (int) $line['product_stock']) {
+            return ['success' => false, 'type' => 'info', 'message' => (int) $line['product_stock'] <= 0
+                ? 'Sorry, this piece has sold out.'
+                : 'Only ' . (int) $line['product_stock'] . ' available in stock.'];
         }
         $this->cart->updateQty($cartId, $newQty, $customerId, $ip);
         return ['success' => true, 'type' => '', 'message' => ''];

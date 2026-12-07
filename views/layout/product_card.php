@@ -10,9 +10,9 @@ $inWishlist = in_array($pid, $wishlistIds, true);
 $firstColor = $product['colors'][0]['color_id'] ?? 0;
 $badge = trim((string) $product['product_badge']);
 ?>
-<div class="product-card fade-in">
+<div class="product-card fade-in<?= $soldOut ? ' is-sold-out' : '' ?>">
   <div class="product-img-wrapper" style="background-color: #EBEBEB;">
-    <form action="<?= url('actions/wishlist_action.php') ?>" method="POST" class="wishlist-heart-form">
+    <form action="<?= url('actions/wishlist_action.php') ?>" method="POST" class="wishlist-heart-form js-wishlist-form">
       <?= csrf_field() ?>
       <input type="hidden" name="product_id" value="<?= $pid ?>" />
       <button type="submit" class="wishlist-heart-btn" title="<?= $inWishlist ? 'Remove from wishlist' : 'Add to wishlist' ?>">
@@ -22,7 +22,7 @@ $badge = trim((string) $product['product_badge']);
 
     <div class="product-badges">
       <?php if ($soldOut): ?>
-        <span class="badge badge-sale" style="background-color: var(--text-muted); color: #fff;">SOLD OUT</span>
+        <span class="badge badge-sold-out">Sold out</span>
       <?php elseif ($badge !== ''): ?>
         <span class="badge <?= strtolower($badge) === 'sale' ? 'badge-sale' : 'badge-new' ?>"><?= e($badge) ?></span>
       <?php endif; ?>
@@ -31,15 +31,12 @@ $badge = trim((string) $product['product_badge']);
     <a href="<?= e($detailUrl) ?>" class="product-img-link" aria-label="<?= e($product['product_title']) ?>">
       <img class="product-img main-img" src="<?= e(product_img($product['product_image'])) ?>" alt="<?= e($product['product_title']) ?>" />
       <img class="product-img hover-img" src="<?= e(product_img($product['product_hover_image'] ?: $product['product_image'])) ?>" alt="<?= e($product['product_title']) ?> detail" />
+      <?php if ($soldOut): ?><span class="sold-out-veil" aria-hidden="true"><span>Sold out</span></span><?php endif; ?>
     </a>
 
+    <?php if (!$soldOut): ?>
     <div class="quick-add-container">
       <h4 class="quick-add-title">Quick Add</h4>
-      <?php if ($soldOut): ?>
-        <div class="quick-add-sizes">
-          <span style="font-size: 0.72rem; color: #fff; opacity: 0.8; padding: 4px 0;">Out of Stock</span>
-        </div>
-      <?php else: ?>
         <form action="<?= url('actions/add_to_cart_action.php') ?>" method="POST" class="quick-add-sizes">
           <?= csrf_field() ?>
           <input type="hidden" name="product_id" value="<?= $pid ?>" />
@@ -49,8 +46,8 @@ $badge = trim((string) $product['product_badge']);
             <button type="submit" name="size" value="<?= e($size) ?>" class="size-btn quick-add-size-btn"><?= e($size) ?></button>
           <?php endforeach; ?>
         </form>
-      <?php endif; ?>
     </div>
+    <?php endif; ?>
   </div>
 
   <div class="product-info">
@@ -62,6 +59,7 @@ $badge = trim((string) $product['product_badge']);
       <?php else: ?>
         <span class="price-regular"><?= money($product['product_price']) ?></span>
       <?php endif; ?>
+      <?php if ($soldOut): ?><span class="price-sold-out">Sold out</span><?php endif; ?>
     </div>
     <div class="product-swatches">
       <?php foreach ($product['colors'] as $i => $c): ?>

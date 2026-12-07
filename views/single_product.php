@@ -59,7 +59,11 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
           <?php endif; ?>
         </div>
 
-        <form action="<?= url('actions/add_to_cart_action.php') ?>" method="POST" id="purchaseForm">
+        <?php if ($soldOut): ?>
+          <p class="purchase-sold-out" role="status"><i class="ri-information-line" aria-hidden="true"></i>
+            This piece has sold out. Add it to your wishlist<?= (int) $product['allow_custom'] ? ', or ask us to make one for you' : '' ?>.</p>
+        <?php endif; ?>
+        <form action="<?= url('actions/add_to_cart_action.php') ?>" method="POST" id="purchaseForm"<?= $soldOut ? ' class="is-sold-out"' : '' ?>>
           <?= csrf_field() ?>
           <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
 
@@ -93,7 +97,7 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
 
           <div class="purchase-controls-row">
             <?php if ($soldOut): ?>
-              <button type="button" class="btn-purchase-add-to-cart" disabled style="background-color: var(--text-muted); cursor: not-allowed; width: 100%; text-align: center;">OUT OF STOCK</button>
+              <button type="button" class="btn-purchase-add-to-cart" disabled aria-disabled="true" style="background-color: var(--text-muted); cursor: not-allowed; width: 100%; text-align: center;">SOLD OUT</button>
             <?php else: ?>
               <div class="purchase-qty-selector" data-max="<?= (int) $product['product_stock'] ?>" data-price="<?= e($product['product_price']) ?>">
                 <span class="purchase-qty-btn" id="purchaseQtyDec" role="button" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></span>
@@ -108,7 +112,7 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
           </div>
         </form>
 
-        <form action="<?= url('actions/wishlist_action.php') ?>" method="POST">
+        <form action="<?= url('actions/wishlist_action.php') ?>" method="POST" class="js-wishlist-form">
           <?= csrf_field() ?>
           <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
           <button type="submit" class="purchase-wishlist-btn">
@@ -171,10 +175,12 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
         <h3 class="related-products-title">YOU MAY ALSO LIKE</h3>
         <div class="related-products-grid">
           <?php foreach ($related as $rp): ?>
-            <a class="product-card" href="<?= url('views/single_product.php?id=' . (int) $rp['product_id']) ?>">
+            <?php $rpSoldOut = (int) $rp['product_stock'] <= 0; ?>
+            <a class="product-card<?= $rpSoldOut ? ' is-sold-out' : '' ?>" href="<?= url('views/single_product.php?id=' . (int) $rp['product_id']) ?>">
               <div class="product-img-wrapper" style="background-color: #EBEBEB; aspect-ratio: 3/4; position: relative;">
                 <img class="product-img main-img" src="<?= e(product_img($rp['product_image'])) ?>" alt="<?= e($rp['product_title']) ?>" />
                 <img class="product-img hover-img" src="<?= e(product_img($rp['product_hover_image'] ?: $rp['product_image'])) ?>" alt="<?= e($rp['product_title']) ?> detail" />
+                <?php if ($rpSoldOut): ?><span class="sold-out-veil" aria-hidden="true"><span>Sold out</span></span><?php endif; ?>
               </div>
               <div class="product-info" style="padding-top: 15px; text-align: left;">
                 <span class="product-title" style="font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;"><?= e($rp['product_title']) ?></span>
@@ -185,6 +191,7 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
                   <?php else: ?>
                     <span class="price-regular"><?= money($rp['product_price']) ?></span>
                   <?php endif; ?>
+                  <?php if ($rpSoldOut): ?><span class="price-sold-out">Sold out</span><?php endif; ?>
                 </div>
                 <div class="rp-swatches">
                   <?php foreach ($rp['colors'] as $i => $c): ?>

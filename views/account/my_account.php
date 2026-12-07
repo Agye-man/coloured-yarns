@@ -48,109 +48,112 @@ $statusStyles = [
 ];
 
 $pageTitle = 'My Account | Coloured Yarns and More';
-$bodyClass = 'account-page-active';
+$pageCss = ['css/account.css'];
 require __DIR__ . '/../layout/header.php';
+
+$tabs = [
+    'profile' => ['Profile', 'views/account/my_account.php'],
+    'orders'  => ['Orders', 'views/account/my_account.php?tab=orders'],
+    'gifts'   => ['Gift Boxes', 'views/account/my_account.php?tab=gifts'],
+    'custom'  => ['Custom Orders', 'views/account/my_account.php?tab=custom'],
+];
 ?>
-<div class="page-container active" id="accountPage">
-  <div class="minimal-auth-header">
-    <div class="minimal-auth-logo">COLOURED YARNS</div>
-    <a href="<?= url('index.php') ?>" class="minimal-auth-home-btn" title="Back to Home">
-      <i class="ri-home-line"></i>
-    </a>
+<div class="page-container active acc">
+  <div class="container acc-top">
+    <div class="breadcrumb-container">
+      <a href="<?= url('index.php') ?>" class="breadcrumb-link">HOME</a>
+      <span class="breadcrumb-separator">›</span>
+      <span class="breadcrumb-active">MY ACCOUNT</span>
+    </div>
+
+    <div class="acc-head">
+      <div class="acc-who">
+        <img class="acc-avatar" src="<?= e($avatar) ?>" alt="" />
+        <div>
+          <h1 class="section-title acc-title">My Account</h1>
+          <p class="acc-welcome">Welcome back, <?= e($firstName) ?> <span aria-hidden="true">·</span> <?= e($me['customer_email']) ?></p>
+        </div>
+      </div>
+      <div class="acc-head-actions">
+        <?php if (is_admin()): ?>
+          <a href="<?= url('views/admin/dashboard.php') ?>" class="btn-profile-signout">Staff Dashboard</a>
+        <?php endif; ?>
+        <a href="<?= url('logout.php') ?>" class="btn-profile-signout">Sign Out</a>
+      </div>
+    </div>
+
+    <nav class="acc-tabs" aria-label="My account">
+      <?php foreach ($tabs as $key => [$label, $href]): ?>
+        <a class="acc-tab<?= $tab === $key ? ' active' : '' ?>" href="<?= url($href) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+      <?php endforeach; ?>
+    </nav>
   </div>
 
-  <div class="minimal-auth-wrapper">
-    <div class="minimal-profile-dashboard-layout">
-      <div class="profile-dashboard-header">
-        <div>
-          <h2 class="profile-dashboard-title">Member Portal</h2>
-          <div class="profile-dashboard-welcome">Welcome back, <?= e($firstName) ?></div>
-        </div>
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <?php if (is_admin()): ?>
-            <a href="<?= url('views/admin/dashboard.php') ?>" class="btn-profile-signout">Staff Dashboard</a>
-          <?php endif; ?>
-          <a href="<?= url('logout.php') ?>" class="btn-profile-signout">Sign Out</a>
-        </div>
-      </div>
-
-      <div class="profile-dashboard-tabs">
-        <a class="profile-tab-btn<?= $tab === 'profile' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php') ?>">Profile Details</a>
-        <a class="profile-tab-btn<?= $tab === 'orders' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=orders') ?>">Order History</a>
-        <a class="profile-tab-btn<?= $tab === 'gifts' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=gifts') ?>">My Gift Boxes</a>
-        <a class="profile-tab-btn<?= $tab === 'custom' ? ' active' : '' ?>" href="<?= url('views/account/my_account.php?tab=custom') ?>">Custom Orders</a>
-      </div>
-
-      <div class="profile-dashboard-divider"></div>
-
-      <div class="profile-dashboard-content-wrapper">
+  <main class="container acc-body">
         <?php if ($tab === 'profile'): ?>
-          <div class="profile-tab-panel active" style="display: block;">
-            <form id="profileForm" class="profile-dashboard-form" action="<?= url('actions/edit_account_action.php') ?>" method="POST" enctype="multipart/form-data" novalidate>
-              <?= csrf_field() ?>
-              <div class="profile-columns-grid">
-                <div class="profile-column-left">
-                  <h3 class="profile-section-title">Personal Information</h3>
-                  <div class="profile-section-divider"></div>
-                  <div class="minimal-row-split">
-                    <div>
-                      <label class="profile-input-label" for="profileFirstName">First Name</label>
-                      <input type="text" id="profileFirstName" name="first_name" class="minimal-profile-input" required maxlength="50" value="<?= e($firstName) ?>" />
-                      <small class="field-error" data-for="profileFirstName"></small>
-                    </div>
-                    <div>
-                      <label class="profile-input-label" for="profileLastName">Last Name</label>
-                      <input type="text" id="profileLastName" name="last_name" class="minimal-profile-input" required maxlength="50" value="<?= e($lastName) ?>" />
-                      <small class="field-error" data-for="profileLastName"></small>
-                    </div>
+          <form id="profileForm" class="acc-form" action="<?= url('actions/edit_account_action.php') ?>" method="POST" enctype="multipart/form-data" novalidate>
+            <?= csrf_field() ?>
+            <div class="acc-grid">
+              <section class="acc-card">
+                <h2 class="acc-card-title">Personal information</h2>
+                <div class="acc-photo">
+                  <div class="avatar-circle-wrapper">
+                    <img id="profileAvatarImg" src="<?= e($avatar) ?>" alt="Profile picture" />
                   </div>
                   <div>
-                    <label class="profile-input-label" for="profileEmail">Email Address</label>
-                    <input type="email" id="profileEmail" class="minimal-profile-input disabled-field" value="<?= e($me['customer_email']) ?>" readonly disabled />
-                  </div>
-                  <div>
-                    <label class="profile-input-label" for="profilePhone">Phone Number</label>
-                    <input type="tel" id="profilePhone" name="phone" class="minimal-profile-input" maxlength="20" value="<?= e($me['customer_contact']) ?>" />
-                    <small class="field-error" data-for="profilePhone"></small>
-                  </div>
-                </div>
-
-                <div class="profile-column-right">
-                  <h3 class="profile-section-title">Profile Picture</h3>
-                  <div class="profile-section-divider"></div>
-                  <div class="profile-avatar-section">
-                    <div class="avatar-circle-wrapper">
-                      <img id="profileAvatarImg" src="<?= e($avatar) ?>" alt="Profile picture" />
-                    </div>
-                    <input type="file" id="avatarFileInput" name="avatar" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;" />
-                    <button type="button" class="btn-change-photo" id="changePhotoBtn">Change Photo</button>
+                    <button type="button" class="btn-change-photo" id="changePhotoBtn">Change photo</button>
+                    <p class="acc-hint">JPG, PNG, GIF or WEBP.</p>
                     <small class="field-error" data-for="avatarFileInput"></small>
                   </div>
-
-                  <h3 class="profile-section-title">Default Shipping Address</h3>
-                  <div class="profile-section-divider"></div>
+                  <input type="file" id="avatarFileInput" name="avatar" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+                </div>
+                <div class="minimal-row-split">
                   <div>
-                    <label class="profile-input-label" for="profileRegion">Region</label>
-                    <select id="profileRegion" name="region" class="minimal-profile-input-select">
-                      <option value="">Select region</option>
-                      <?php foreach (DELIVERY_REGIONS as $key => $label): ?>
-                        <option value="<?= e($key) ?>"<?= $me['customer_city'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
-                      <?php endforeach; ?>
-                    </select>
+                    <label class="profile-input-label" for="profileFirstName">First name</label>
+                    <input type="text" id="profileFirstName" name="first_name" class="minimal-profile-input" required maxlength="50" value="<?= e($firstName) ?>" />
+                    <small class="field-error" data-for="profileFirstName"></small>
                   </div>
                   <div>
-                    <label class="profile-input-label" for="profileAddress">Delivery Address</label>
-                    <input type="text" id="profileAddress" name="address" class="minimal-profile-input" maxlength="255" placeholder="House number, street name" value="<?= e($me['customer_address']) ?>" />
+                    <label class="profile-input-label" for="profileLastName">Last name</label>
+                    <input type="text" id="profileLastName" name="last_name" class="minimal-profile-input" required maxlength="50" value="<?= e($lastName) ?>" />
+                    <small class="field-error" data-for="profileLastName"></small>
                   </div>
                 </div>
-              </div>
-              <div class="profile-form-actions">
-                <button type="submit" class="btn-minimal-primary-save">Save Changes</button>
-              </div>
-            </form>
-          </div>
+                <div>
+                  <label class="profile-input-label" for="profileEmail">Email address</label>
+                  <input type="email" id="profileEmail" class="minimal-profile-input disabled-field" value="<?= e($me['customer_email']) ?>" readonly disabled />
+                </div>
+                <div>
+                  <label class="profile-input-label" for="profilePhone">Phone number</label>
+                  <input type="tel" id="profilePhone" name="phone" class="minimal-profile-input" maxlength="20" value="<?= e($me['customer_contact']) ?>" />
+                  <small class="field-error" data-for="profilePhone"></small>
+                </div>
+              </section>
+
+              <section class="acc-card">
+                <h2 class="acc-card-title">Delivery address</h2>
+                <p class="acc-hint acc-card-lead">We fill this in at checkout for you.</p>
+                <div>
+                  <label class="profile-input-label" for="profileRegion">Region</label>
+                  <select id="profileRegion" name="region" class="minimal-profile-input-select">
+                    <option value="">Select region</option>
+                    <?php foreach (DELIVERY_REGIONS as $key => $label): ?>
+                      <option value="<?= e($key) ?>"<?= $me['customer_city'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+                <div>
+                  <label class="profile-input-label" for="profileAddress">Delivery address</label>
+                  <input type="text" id="profileAddress" name="address" class="minimal-profile-input" maxlength="255" placeholder="House number, street name" value="<?= e($me['customer_address']) ?>" />
+                </div>
+              </section>
+            </div>
+            <div class="acc-actions">
+              <button type="submit" class="btn btn-primary">Save changes</button>
+            </div>
+          </form>
         <?php elseif ($tab === 'gifts'): ?>
-          <div class="profile-tab-panel active mgb" style="display: block;">
+          <section class="acc-card mgb">
             <div class="mgb-head">
               <h3 class="profile-section-title">My Gift Boxes</h3>
               <a class="mgb-new" href="<?= url('views/gift_box.php') ?>"><i class="ri-add-line"></i> Build a new box</a>
@@ -216,9 +219,9 @@ require __DIR__ . '/../layout/header.php';
                 </div>
               <?php endforeach; ?>
             <?php endif; ?>
-          </div>
+          </section>
         <?php elseif ($tab === 'custom'): ?>
-          <div class="profile-tab-panel active mgb" style="display: block;">
+          <section class="acc-card mgb">
             <div class="mgb-head">
               <h3 class="profile-section-title">Custom Orders</h3>
               <a class="mgb-new" href="<?= url('views/all_products.php') ?>"><i class="ri-scissors-cut-line"></i> Customise a piece</a>
@@ -292,32 +295,29 @@ require __DIR__ . '/../layout/header.php';
                 </div>
               <?php endforeach; ?>
             <?php endforeach; ?>
-          </div>
+          </section>
         <?php else: ?>
-          <div class="profile-tab-panel active" style="display: block;">
-            <h3 class="profile-section-title">Your Order History</h3>
-            <div class="profile-section-divider"></div>
-            <div class="minimal-orders-list">
-              <?php if (!$orders): ?>
-                <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic; padding: 10px 0;">No orders placed yet.</p>
-              <?php endif; ?>
-              <?php foreach ($orders as $order): ?>
-                <a href="<?= url('views/order_success.php?ref=' . urlencode($order['order_ref'])) ?>" style="display: block; border: 1px solid rgba(0,0,0,0.06); padding: 12px; border-radius: 2px; background: #fff; color: inherit; text-decoration: none;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-weight: 600; font-size: 0.82rem; color: var(--text-dark);"><?= e($order['order_ref']) ?></span>
-                    <span style="font-size: 0.68rem; text-transform: uppercase; font-weight: 700; padding: 3px 8px; border-radius: 2px; <?= $statusStyles[$order['order_status']] ?? '' ?>"><?= e($order['order_status']) ?></span>
-                  </div>
-                  <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; justify-content: space-between;">
-                    <span><?= e(date('M j, Y', strtotime($order['order_date']))) ?></span>
-                    <span><?= money($order['total']) ?></span>
-                  </div>
-                </a>
-              <?php endforeach; ?>
-            </div>
-          </div>
+          <section class="acc-card acc-orders">
+            <h2 class="acc-card-title">Order history</h2>
+            <?php if (!$orders): ?>
+              <p class="mgb-empty">No orders yet. <a href="<?= url('views/all_products.php') ?>">Browse the shop</a></p>
+            <?php else: ?>
+              <ul class="acc-order-list">
+                <?php foreach ($orders as $order): ?>
+                  <li>
+                    <a class="acc-order" href="<?= url('views/order_success.php?ref=' . urlencode($order['order_ref'])) ?>">
+                      <span class="acc-order-ref"><?= e($order['order_ref']) ?></span>
+                      <span class="acc-order-date"><?= e(date('M j, Y', strtotime($order['order_date']))) ?></span>
+                      <span class="acc-order-total"><?= money($order['total']) ?></span>
+                      <span class="acc-status" style="<?= $statusStyles[$order['order_status']] ?? '' ?>"><?= e($order['order_status']) ?></span>
+                      <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </section>
         <?php endif; ?>
-      </div>
-    </div>
-  </div>
+  </main>
 </div>
 <?php require __DIR__ . '/../layout/footer.php'; ?>
