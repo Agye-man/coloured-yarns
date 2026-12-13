@@ -3,8 +3,12 @@ require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/CartController.php';
 require_once APP_ROOT . '/controllers/ProductController.php';
 
-// Wishlist works for guests (saved by IP) and for logged-in customers.
-$ids = (new CartController())->getWishlistIds(current_customer_id(), get_ip());
+// The wishlist is for signed-in customers. Guests see a prompt to sign in, and come back here after.
+$isGuest = !is_logged_in();
+if ($isGuest && empty($_SESSION['wish_after_login'])) {
+    $_SESSION['after_login'] = url('views/wishlist.php');
+}
+$ids = (new CartController())->getWishlistIds(current_customer_id(), shopper_key());
 $productCtrl = new ProductController();
 $products = [];
 foreach ($ids as $id) {
@@ -24,11 +28,20 @@ require __DIR__ . '/layout/header.php';
       <span class="breadcrumb-separator">›</span>
       <span class="breadcrumb-active">WISHLIST</span>
     </div>
-    <h1 class="section-title" style="margin-top: 25px; text-align: left;">Your Wishlist</h1>
+    <?php if (!$isGuest): ?><h1 class="section-title" style="margin-top: 25px; text-align: left;">Your Wishlist</h1><?php endif; ?>
   </div>
 
   <main class="container" style="padding-top: 20px; padding-bottom: 80px;">
-    <?php if ($products): ?>
+    <?php if ($isGuest): ?>
+      <section class="wl-gate" aria-labelledby="wlGateTitle">
+        <h1 class="wl-gate-title" id="wlGateTitle"><i class="ri-heart-fill" aria-hidden="true"></i> Save to wishlist</h1>
+        <p class="wl-gate-text">Ever wish you could keep all your favourite pieces in one place to come back to later? Create an account or log in, and your wishlist follows you on any device.</p>
+        <div class="wl-gate-actions">
+          <a class="btn btn-primary" href="<?= url('views/register.php') ?>">Create account</a>
+          <a class="btn btn-secondary" href="<?= url('views/login.php') ?>">Log in</a>
+        </div>
+      </section>
+    <?php elseif ($products): ?>
       <div class="products-grid">
         <?php foreach ($products as $product): ?>
           <?php require __DIR__ . '/layout/product_card.php'; ?>

@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/CustomOrderController.php';
+require_once APP_ROOT . '/controllers/EmailController.php';
 
 require_customer();
 require_post();
@@ -27,7 +28,6 @@ if ($op !== 'request') {
 
 $productId = int_param($_POST, 'product_id');
 $input = [
-    'fabric'    => post_str('fabric', 100),
     'colour'    => post_str('colour', 50),
     'size_mode' => post_str('size_mode', 10),
     'size'      => post_str('size', 20),
@@ -47,5 +47,15 @@ if (!$result['success']) {
 }
 
 clear_old();
+EmailController::ownerNewCustomRequest((int) $result['request_id']);   // alert to the shop's inbox
+
+if ($result['auto']) {
+    // Priced from the set extras: straight on to pay. It also waits in My Account if they'd rather pay later.
+    flash('success', 'Your price is ' . money($result['unit']) . ' per piece, ready in ' . $result['lead']
+        . ' once paid. Not ready to pay? It\'s saved in My Account > Custom Orders.');
+    redirect('views/checkout.php?custom=' . (int) $result['request_id']);
+}
+
+EmailController::customRequestReceived((int) $result['request_id']);   // "we've got it" to the customer
 flash('success', 'Request sent. We\'ll reply here with a price and ready-by date.');
 redirect('views/account/my_account.php?tab=custom');

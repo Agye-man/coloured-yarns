@@ -3,7 +3,7 @@ require_once __DIR__ . '/../core/db_class.php';
 
 /**
  * Model: shopping cart (lab Tasks 11 and 12). SQL only.
- * A cart belongs to a logged-in customer (c_id) or, for guests, to an IP address (ip_add, c_id NULL).
+ * A cart belongs to a logged-in customer (c_id) or, for guests, to their shopper key (ip_add, c_id NULL; see shopper_key()).
  * Rows with a box_id are the pieces of a gift box: they are added and removed together with the box.
  */
 class CartClass extends Database
@@ -22,21 +22,15 @@ class CartClass extends Database
     {
         [$where, $t, $p] = $this->owner($customerId, $ip);
         return $this->fetchOne(
-            "SELECT * FROM cart WHERE p_id = ? AND size = ? AND color_id <=> ? AND box_id IS NULL AND $where",
+            "SELECT * FROM cy_cart WHERE p_id = ? AND size = ? AND color_id <=> ? AND box_id IS NULL AND $where",
             'isi' . $t, array_merge([$productId, $size, $colorId], $p)
         );
-    }
-
-    public function isInCart(int $productId, ?int $customerId, string $ip): bool
-    {
-        [$where, $t, $p] = $this->owner($customerId, $ip);
-        return $this->fetchOne("SELECT cart_id FROM cart WHERE p_id = ? AND $where", 'i' . $t, array_merge([$productId], $p)) !== null;
     }
 
     public function addToCart(int $productId, int $qty, string $size, ?int $colorId, string $ip, ?int $customerId = null): int
     {
         $this->execute(
-            'INSERT INTO cart (p_id, ip_add, c_id, qty, size, color_id) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO cy_cart (p_id, ip_add, c_id, qty, size, color_id) VALUES (?, ?, ?, ?, ?, ?)',
             'isiisi', [$productId, $ip, $customerId, $qty, $size, $colorId]
         );
         return $this->lastId();
@@ -45,36 +39,32 @@ class CartClass extends Database
     /** Cart rows joined with product and colour details, plus gift box details for rows in a box. */
     public function getCartItems(?int $customerId, string $ip): array
     {
-        [$where, $t, $p] = $this->owner($customerId, $ip, 'cart');
+        [$where, $t, $p] = $this->owner($customerId, $ip, 'cy_cart');
         return $this->fetchAll(
-            "SELECT cart.*, products.product_title, products.product_price, products.product_image, products.product_stock,
-                    product_colors.color_name, product_colors.color_hex,
-                    gift_boxes.box_size, gift_boxes.gift_to, gift_boxes.gift_from, gift_boxes.gift_message, gift_boxes.hide_prices, gift_boxes.wrap_fee
-             FROM cart
-             JOIN products ON cart.p_id = products.product_id
-             LEFT JOIN product_colors ON product_colors.color_id = cart.color_id
-             LEFT JOIN gift_boxes ON gift_boxes.box_id = cart.box_id
+            "SELECT cy_cart.*, cy_products.product_title, cy_products.product_price, cy_products.product_image, cy_products.product_badge,
+                    COALESCE(cy_product_sizes.stock, cy_products.product_stock) AS product_stock,
+                    cy_product_colors.color_name, cy_product_colors.color_hex,
+                    cy_gift_boxes.box_size, cy_gift_boxes.gift_to, cy_gift_boxes.gift_from, cy_gift_boxes.gift_message, cy_gift_boxes.hide_prices, cy_gift_boxes.wrap_fee
+             FROM cy_cart
+             JOIN cy_products ON cy_cart.p_id = cy_products.product_id
+             LEFT JOIN cy_product_sizes ON cy_product_sizes.product_id = cy_cart.p_id AND cy_product_sizes.size_label = cy_cart.size
+             LEFT JOIN cy_product_colors ON cy_product_colors.color_id = cy_cart.color_id
+             LEFT JOIN cy_gift_boxes ON cy_gift_boxes.box_id = cy_cart.box_id
              WHERE $where
-             ORDER BY cart.cart_id ASC",
+             ORDER BY cy_cart.cart_id ASC",
             $t, $p
         );
-    }
-
-    /** Total number of pieces in the cart (sum of quantities). */
-    public function getCartCount(?int $customerId, string $ip): int
-    {
-        [$where, $t, $p] = $this->owner($customerId, $ip);
-        $row = $this->fetchOne("SELECT COALESCE(SUM(qty), 0) AS n FROM cart WHERE $where", $t, $p);
-        return (int) $row['n'];
     }
 
     /** One cart line, only if it belongs to this shopper. */
     public function getLine(int $cartId, ?int $customerId, string $ip): ?array
     {
-        [$where, $t, $p] = $this->owner($customerId, $ip, 'cart');
+        [$where, $t, $p] = $this->owner($customerId, $ip, 'cy_cart');
         return $this->fetchOne(
-            "SELECT cart.*, products.product_stock FROM cart JOIN products ON products.product_id = cart.p_id
-             WHERE cart.cart_id = ? AND $where",
+            "SELECT cy_cart.*, COALESCE(cy_product_sizes.stock, cy_products.product_stock) AS product_stock
+             FROM cy_cart JOIN cy_products ON cy_products.product_id = cy_cart.p_id
+             LEFT JOIN cy_product_sizes ON cy_product_sizes.product_id = cy_cart.p_id AND cy_product_sizes.size_label = cy_cart.size
+             WHERE cy_cart.cart_id = ? AND $where",
             'i' . $t, array_merge([$cartId], $p)
         );
     }
@@ -85,25 +75,25 @@ class CartClass extends Database
             return false;
         }
         [$where, $t, $p] = $this->owner($customerId, $ip);
-        $this->execute("UPDATE cart SET qty = ? WHERE cart_id = ? AND $where", 'ii' . $t, array_merge([$newQty, $cartId], $p));
+        $this->execute("UPDATE cy_cart SET qty = ? WHERE cart_id = ? AND $where", 'ii' . $t, array_merge([$newQty, $cartId], $p));
         return true;
     }
 
     public function removeFromCart(int $cartId, ?int $customerId, string $ip): bool
     {
         [$where, $t, $p] = $this->owner($customerId, $ip);
-        return $this->execute("DELETE FROM cart WHERE cart_id = ? AND $where", 'i' . $t, array_merge([$cartId], $p)) > 0;
+        return $this->execute("DELETE FROM cy_cart WHERE cart_id = ? AND $where", 'i' . $t, array_merge([$cartId], $p)) > 0;
     }
 
-    /** Loose guest rows for this IP (used when a guest logs in). Gift box rows are moved by moveGuestBoxes(). */
+    /** Loose guest rows for this shopper key (used when a guest logs in). Gift box rows are moved by moveGuestBoxes(). */
     public function getGuestLines(string $ip): array
     {
-        return $this->fetchAll('SELECT * FROM cart WHERE c_id IS NULL AND ip_add = ? AND box_id IS NULL', 's', [$ip]);
+        return $this->fetchAll('SELECT * FROM cy_cart WHERE c_id IS NULL AND ip_add = ? AND box_id IS NULL', 's', [$ip]);
     }
 
     public function deleteGuestLines(string $ip): void
     {
-        $this->execute('DELETE FROM cart WHERE c_id IS NULL AND ip_add = ?', 's', [$ip]);
+        $this->execute('DELETE FROM cy_cart WHERE c_id IS NULL AND ip_add = ?', 's', [$ip]);
     }
 
     // ---------------- Gift boxes ----------------
@@ -116,13 +106,13 @@ class CartClass extends Database
         $this->conn->begin_transaction();
         try {
             $this->execute(
-                'INSERT INTO gift_boxes (c_id, ip_add, box_size, gift_to, gift_from, gift_message, hide_prices, wrap_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO cy_gift_boxes (c_id, ip_add, box_size, gift_to, gift_from, gift_message, hide_prices, wrap_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 'isisssid', [$customerId, $ip, $size, $to, $from, $message, $hidePrices ? 1 : 0, $wrapFee]
             );
             $boxId = $this->lastId();
             foreach ($pieces as $piece) {
                 $this->execute(
-                    'INSERT INTO cart (p_id, ip_add, c_id, qty, size, color_id, box_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
+                    'INSERT INTO cy_cart (p_id, ip_add, c_id, qty, size, color_id, box_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
                     'isisii', [$piece['p_id'], $ip, $customerId, $piece['size'], $piece['color_id'], $boxId]
                 );
             }
@@ -139,7 +129,7 @@ class CartClass extends Database
     {
         [$where, $t, $p] = $this->owner($customerId, $ip);
         return $this->execute(
-            "DELETE FROM gift_boxes WHERE box_id = ? AND order_id IS NULL AND $where",
+            "DELETE FROM cy_gift_boxes WHERE box_id = ? AND order_id IS NULL AND $where",
             'i' . $t, array_merge([$boxId], $p)
         ) > 0;
     }
@@ -148,11 +138,11 @@ class CartClass extends Database
     public function moveGuestBoxes(int $customerId, string $ip): void
     {
         $this->execute(
-            'UPDATE cart SET c_id = ? WHERE c_id IS NULL AND ip_add = ? AND box_id IS NOT NULL',
+            'UPDATE cy_cart SET c_id = ? WHERE c_id IS NULL AND ip_add = ? AND box_id IS NOT NULL',
             'is', [$customerId, $ip]
         );
         $this->execute(
-            'UPDATE gift_boxes SET c_id = ? WHERE c_id IS NULL AND ip_add = ? AND order_id IS NULL',
+            'UPDATE cy_gift_boxes SET c_id = ? WHERE c_id IS NULL AND ip_add = ? AND order_id IS NULL',
             'is', [$customerId, $ip]
         );
     }

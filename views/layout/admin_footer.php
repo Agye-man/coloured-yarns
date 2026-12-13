@@ -7,5 +7,6 @@
   <script src="<?= asset('js/validate.js') ?>"></script>
   <script src="<?= asset('js/main.js') ?>"></script>
   <?php clear_old(); ?>
+  <?php require_once APP_ROOT . '/controllers/NotificationsController.php'; NotificationsController::runIfDue(true); /* bag reminders, back-in-stock emails */ ?>
 </body>
 </html>

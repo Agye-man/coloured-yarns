@@ -56,6 +56,16 @@
 .acc-actions { margin-top: 24px; }
 .acc-actions .btn { min-width: 200px; }
 
+/* Password + delete account */
+.acc-security { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--acc-line); }
+.acc-sec-form { display: flex; flex-direction: column; gap: 16px; }
+.acc-sec-btn { align-self: flex-start; min-width: 200px; }
+.acc-forgot { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding-top: 16px; border-top: 1px solid var(--acc-line); font-size: 0.8rem; color: var(--text-muted); }
+.acc-link-btn { padding: 0; border: 0; background: none; font: inherit; color: var(--text-dark); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.acc-delete-text { margin: 0; font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); }
+.acc-delete-btn { align-self: flex-start; background: #fff; color: #b3261e; border: 1px solid #b3261e; }
+.acc-delete-btn:hover, .acc-delete-btn:focus-visible { background: #b3261e; color: #fff; }
+
 /* Orders tab */
 .acc-order-list { list-style: none; margin: 0; padding: 0; }
 .acc-order {
@@ -73,7 +83,7 @@
 .acc-order i { color: var(--text-muted); font-size: 1.1rem; }
 .acc-orders .mgb-empty a { color: var(--text-dark); }
 
-/* Gift boxes / custom orders tabs reuse the .mgb cards; drop the old section spacing */
+/* Gift boxes / custom orders tabs reuse the .mgb cards, without the section spacing */
 .acc-card.mgb { gap: 0; }
 .acc-card.mgb .profile-section-title { margin: 0; color: var(--text-dark); }
 .acc-card.mgb .profile-section-divider { margin: 14px 0 6px; }

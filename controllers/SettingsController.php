@@ -65,6 +65,57 @@ class SettingsController
         return $out;
     }
 
+    // ---- Custom order prices ----------------------------------------------------------
+
+    /**
+     * Extras added to the shop price of a custom piece, and the usual making time.
+     * colour / measure: fixed amounts. size_pct: a size the piece isn't sold in costs this % of the shop price on top.
+     */
+    public const CUSTOM_DEFAULTS = ['auto' => '1', 'colour' => '50', 'size_pct' => '35', 'measure' => '80', 'lead' => '2–3 weeks'];
+    public const CUSTOM_MAX_EXTRA = 10000;
+    public const CUSTOM_MAX_PCT = 200;
+
+    /** @return array{auto: bool, colour: float, size_pct: float, measure: float, lead: string} */
+    public static function customPricing(): array
+    {
+        $s = self::all();
+        $get = fn (string $k) => $s['custom_' . $k] ?? self::CUSTOM_DEFAULTS[$k];
+        return [
+            'auto'    => $get('auto') === '1',
+            'colour'  => (float) $get('colour'),
+            'size_pct' => (float) $get('size_pct'),
+            'measure' => (float) $get('measure'),
+            'lead'    => (string) $get('lead'),
+        ];
+    }
+
+    /** Save the custom order prices. Returns an error message, or null when saved. */
+    public static function saveCustomPricing(array $post): ?string
+    {
+        $values = ['custom_auto' => !empty($post['custom_auto']) ? '1' : '0'];
+        $pct = trim((string) ($post['custom_size_pct'] ?? ''));
+        if (!preg_match('/^\d+(\.\d{1,2})?$/', $pct) || (float) $pct > self::CUSTOM_MAX_PCT) {
+            return 'Enter the extra for "a size we don\'t stock" as a percentage, e.g. 35 (0 for no extra).';
+        }
+        $values['custom_size_pct'] = rtrim(rtrim(number_format((float) $pct, 2, '.', ''), '0'), '.');
+        $names = ['colour' => 'different colour', 'measure' => 'made to measure'];
+        foreach ($names as $key => $label) {
+            $raw = trim((string) ($post['custom_' . $key] ?? ''));
+            if (!preg_match('/^\d+(\.\d{1,2})?$/', $raw) || (float) $raw > self::CUSTOM_MAX_EXTRA) {
+                return 'Enter an amount for "' . $label . '" such as 50 or 50.00 (0 for no extra).';
+            }
+            $values['custom_' . $key] = number_format((float) $raw, 2, '.', '');
+        }
+        $lead = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($post['custom_lead'] ?? ''))));
+        if (mb_strlen($lead) < 2 || mb_strlen($lead) > 60) {
+            return 'Say how long a custom piece usually takes, e.g. "2–3 weeks".';
+        }
+        $values['custom_lead'] = $lead;
+        (new SettingsClass())->save($values);
+        self::$cache = null;
+        return null;
+    }
+
     /** Save the Christmas switches and message from the Settings form. */
     public static function saveFestive(array $post): void
     {

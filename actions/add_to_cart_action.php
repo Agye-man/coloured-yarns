@@ -15,7 +15,7 @@ if ($productId === 0) {
     redirect_back('views/all_products.php');
 }
 
-$result = (new CartController())->addToCart($productId, $size, $colorId, min($qty, 99), current_customer_id(), get_ip());
+$result = (new CartController())->addToCart($productId, $size, $colorId, min($qty, 99), current_customer_id(), shopper_key());
 flash($result['type'], $result['message']);
 
 // Re-open the cart drawer on the page the shopper came from.

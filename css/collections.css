@@ -1,0 +1,95 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap');
+/* Collections (views/collections.php, views/collection.php) */
+
+.cl-breadcrumb { padding-top: 30px; }
+
+/* ---- Page intro ---- */
+.cl-hero.page-head { margin-bottom: 0; padding-bottom: 30px; border-bottom: 1px solid var(--border-light); }
+.cl-index { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px 26px; margin-top: 24px; }
+.cl-index a {
+  font-size: 0.74rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dark); padding-bottom: 3px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .25s ease;
+}
+.cl-index a:hover, .cl-index a:focus-visible { background-size: 100% 1px; }
+
+/* ---- One collection ---- */
+.cl-section { padding: 72px 0 64px; border-bottom: 1px solid var(--border-light); scroll-margin-top: calc(var(--header-height) + 10px); }
+.cl-section:nth-of-type(even) { background: var(--bg-secondary); }
+.cl-head:last-child { margin-bottom: 0; }   /* the Collections page shows only the story; the pieces are one click away */
+.cl-section--one { padding-top: 30px; border-bottom: 0; background: none !important; }
+
+.cl-head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 52px; }
+.cl-meta { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-dark); }
+
+/* The stage: garments standing on the collection's name, like a magazine cover. */
+.cl-stage { position: relative; width: 100%; margin-top: 18px; }
+.cl-garments {
+  display: flex; justify-content: center; align-items: flex-end;   /* no z-index: it would isolate the blend */
+  gap: 0; margin: 0 auto; max-width: 1080px;
+}
+.cl-garment {
+  position: relative; z-index: 1;
+  display: block; width: 25%; max-width: 270px; height: auto; aspect-ratio: 3 / 4; object-fit: contain;
+  margin: 0 -1.2%;           /* the photos have white space around the garment: pull them closer */
+  mix-blend-mode: multiply;  /* the white background disappears, on white and on the beige sections */
+}
+.cl-garments--n1 .cl-garment { width: 34%; }
+.cl-garments--n2 .cl-garment { width: 30%; }
+
+.cl-banner { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; aspect-ratio: 21 / 9; overflow: hidden; }
+.cl-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Sized from the name's length (--cl-len, set inline) so it fills the row on one line. */
+.cl-name {
+  position: relative; z-index: 0;
+  font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500; text-transform: uppercase;
+  font-size: clamp(2.2rem, calc((min(100vw, 1240px) - 48px) / (var(--cl-len, 10) * 0.66)), 9.5rem);
+  line-height: 0.82; letter-spacing: 0.01em; white-space: nowrap;
+  color: var(--accent-terracotta); margin: -0.2em 0 0;   /* tucks under the garments' hems */
+}
+.cl-banner + .cl-name { margin-top: 0.12em; }
+
+.cl-text { display: flex; flex-direction: column; align-items: center; max-width: 620px; margin-top: 30px; }
+.cl-tagline { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dark); margin: 0 0 14px; }
+.cl-story { color: var(--text-muted); line-height: 1.8; font-size: 0.96rem; margin: 0 0 20px; }
+.cl-cloth { border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); margin: 0 0 26px; width: 100%; max-width: 540px; text-align: left; }
+.cl-cloth summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 0;
+  font-size: 0.76rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dark);
+}
+.cl-cloth summary::-webkit-details-marker { display: none; }
+.cl-cloth summary i:first-child { font-size: 1rem; color: var(--accent-terracotta); }
+.cl-cloth-caret { margin-left: auto; font-size: 1.1rem; transition: transform .2s ease; }
+.cl-cloth[open] .cl-cloth-caret { transform: rotate(180deg); }
+.cl-cloth p { margin: 0 0 16px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.75; }
+.cl-shop-btn { display: inline-flex; }
+
+.cl-pieces { margin-top: 0; }
+
+.cl-grid-head { display: flex; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--border-light); padding-top: 34px; margin-bottom: 24px; }
+.cl-grid-title { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; margin: 0; }
+.cl-grid-count { font-size: 0.84rem; color: var(--text-muted); }
+
+/* ---- Other collections (one collection's page) ---- */
+.cl-others { padding: 64px 0 80px; background: var(--bg-secondary); }
+.cl-others-title { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; margin: 0 0 26px; }
+.cl-others-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+.cl-other { display: flex; flex-direction: column; gap: 6px; }
+.cl-other-img { display: block; aspect-ratio: 3 / 4; background: #fff; overflow: hidden; margin-bottom: 8px; }
+.cl-other-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.cl-other:hover .cl-other-img img { transform: scale(1.04); }
+.cl-other-name { font-size: 0.95rem; font-weight: 500; color: var(--text-dark); }
+.cl-other-meta { font-size: 0.78rem; color: var(--text-muted); display: inline-flex; gap: 6px; align-items: center; }
+
+.cl-empty { padding: 60px 0 90px; text-align: center; color: var(--text-muted); }
+.cl-empty .btn { margin-top: 14px; }
+
+@media (max-width: 700px) {
+  .cl-section { padding: 48px 0 44px; }
+  .cl-garment:nth-child(4) { display: none; }   /* three pieces fit a phone */
+  .cl-garment { width: 36%; margin: 0 -2.5%; }
+  .cl-head { margin-bottom: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-other-img img, .cl-index a { transition: none; }
+}

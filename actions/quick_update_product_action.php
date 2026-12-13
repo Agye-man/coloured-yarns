@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../core/core.php';
 require_admin();
 require_once APP_ROOT . '/controllers/ProductController.php';
+require_once APP_ROOT . '/controllers/NotificationsController.php';
 
 $wantsJson = str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
 $reply = function (bool $ok, string $message, array $extra = [], string $back = 'views/admin/categories.php') use ($wantsJson): void {
@@ -44,7 +45,8 @@ $data = [
     'cat'       => int_param($_POST, 'cat'),
     'price'     => $price === false ? null : round($price, 2),
     'old_price' => $old === null || $old === false || $old <= 0 ? null : round($old, 2),
-    'stock'     => $stock === false ? null : $stock,
+    // Only one-size pieces have a stock box here (false = not sent); others are set per size in the full edit.
+    'stock'     => !isset($_POST['stock']) ? false : ($stock === false ? null : $stock),
 ];
 $oldCat = (int) $product['product_cat'];
 $back = 'views/admin/categories.php?open=' . $oldCat . '#cat-' . $oldCat;
@@ -54,7 +56,9 @@ if ($error = $ctrl->quickUpdate($productId, $data)) {
 }
 
 $moved = $data['cat'] !== $oldCat;
-$message = '"' . $product['product_title'] . '" was updated.';
+$total = (int) ($ctrl->getProductById($productId)['product_stock'] ?? 0);
+$alerted = $data['stock'] !== false && $total > 0 ? NotificationsController::sendBackInStock($productId) : 0;
+$message = '"' . $product['product_title'] . '" was updated.' . ($alerted ? ' ' . $alerted . ' waiting customer' . ($alerted === 1 ? ' was' : 's were') . ' emailed that it\'s back.' : '');
 if ($moved) {
     $newCat = $ctrl->getCategoryById($data['cat']);
     $message = '"' . $product['product_title'] . '" moved to ' . $newCat['cat_name'] . '.';
@@ -65,6 +69,6 @@ $reply(true, $message, [
     'reload'    => url($back),
     'price'     => money($data['price']),
     'old_price' => $data['old_price'] === null ? '' : money($data['old_price']),
-    'stock'     => $data['stock'],
-    'low'       => $data['stock'] < LOW_STOCK_LIMIT,
+    'stock'     => $total,
+    'low'       => $total < LOW_STOCK_LIMIT,
 ], $back);

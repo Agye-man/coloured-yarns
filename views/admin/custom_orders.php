@@ -2,9 +2,10 @@
 require_once __DIR__ . '/../../core/core.php';
 require_admin();
 require_once APP_ROOT . '/controllers/CustomOrderController.php';
+require_once APP_ROOT . '/controllers/SettingsController.php';
 
 $ctrl = new CustomOrderController();
-$filters = ['all' => 'All', 'requested' => 'New', 'quoted' => 'Quoted', 'ordered' => 'Ordered', 'declined' => 'Declined', 'cancelled' => 'Cancelled'];
+$filters = ['all' => 'All', 'requested' => 'New', 'quoted' => 'Awaiting payment', 'ordered' => 'Ordered', 'declined' => 'Declined', 'cancelled' => 'Cancelled'];
 $status = (string) ($_GET['status'] ?? 'all');
 if (!array_key_exists($status, $filters)) {
     $status = 'all';
@@ -25,7 +26,11 @@ require __DIR__ . '/../layout/admin_header.php';
   <div class="admin-panel-header">
     <h3 class="visually-hidden">Custom Orders</h3>
   </div>
-  <p class="admin-intro-text">Customers asking for a piece in another fabric, colour or size. Open a <strong>New</strong> request to send a price and ready-by time and give it to a tailor; the customer then accepts and pays from their account.</p>
+  <?php if (SettingsController::customPricing()['auto']): ?>
+    <p class="admin-intro-text">Customers asking for a piece in another colour or size, or made to their measurements. The price is worked out from your <a href="<?= url('views/admin/settings.php#custom') ?>">custom order prices</a> and they pay straight away. Once paid, open the request to give it to a tailor.</p>
+  <?php else: ?>
+    <p class="admin-intro-text">Customers asking for a piece in another colour or size, or made to their measurements. Open a <strong>New</strong> request to send a price and ready-by time and give it to a tailor; the customer then pays from their account.</p>
+  <?php endif; ?>
 
   <div class="admin-control-bar orders-control-bar">
     <div class="orders-status-filters">
@@ -64,10 +69,11 @@ require __DIR__ . '/../layout/admin_header.php';
             <td class="admin-custom-asked"><?= e(implode(' · ', array_map(fn ($k, $v) => $k . ': ' . $v, array_keys(CustomOrderController::spec($r)), CustomOrderController::spec($r)))) ?></td>
             <td><?= $r['tailor_name'] ? e($r['tailor_name']) : '<span class="ct-unassigned">Not given</span>' ?></td>
             <td>
-              <span class="badge-status custom-<?= e($r['status']) ?>"><?= e($filters[$r['status']] ?? $r['status']) ?></span>
-              <?php if ($r['order_ref']): ?><div class="admin-custom-ref">#<?= e($r['order_ref']) ?> · <?= e($r['order_status']) ?></div><?php endif; ?>
+              <?php [$nowLabel, $nowClass] = CustomOrderController::currentStatus($r, true); ?>
+              <span class="badge-status <?= e($nowClass) ?>"><?= e($nowLabel) ?></span>
+              <?php if ($r['order_ref']): ?><div class="admin-custom-ref">#<?= e($r['order_ref']) ?></div><?php endif; ?>
             </td>
-            <td><a class="btn btn-<?= $r['status'] === 'requested' ? 'primary' : 'secondary' ?> btn-sm" href="<?= url('views/admin/custom_order.php?id=' . (int) $r['request_id']) ?>"><?= $r['status'] === 'requested' ? 'Send Quote' : 'View' ?></a></td>
+            <td><a class="btn btn-<?= $r['status'] === 'requested' ? 'primary' : 'secondary' ?> btn-sm" href="<?= url('views/admin/custom_order.php?id=' . (int) $r['request_id']) ?>"><?= $r['status'] === 'requested' ? 'Send Quote' : ($r['status'] === 'ordered' && !in_array($r['order_status'], ['delivered', 'cancelled'], true) ? 'Manage' : 'View') ?></a></td>
           </tr>
         <?php endforeach; ?>
       </tbody>

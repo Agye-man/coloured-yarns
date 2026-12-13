@@ -3,6 +3,7 @@
  * Add / remove a product from the wishlist (toggle).
  * The heart buttons send this in the background (header "Accept: application/json") and get JSON back,
  * so the page doesn't reload. Without JavaScript it is a normal form post that redirects back.
+ * Signed-in customers only: guests are sent to sign in first.
  */
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/CartController.php';
@@ -33,12 +34,26 @@ if ($wantsJson) {
 
 $cart = new CartController();
 $productId = int_param($_POST, 'product_id');
-$added = $productId ? $cart->toggleWishlist($productId, current_customer_id(), get_ip()) : null;
+
+// The wishlist is for signed-in customers. A guest is sent to the "Save to wishlist" page
+// (create an account or log in); the product is saved for them once they do, and they come
+// back to the page they were on.
+if (!is_logged_in()) {
+    remember_wishlist_intent($productId);
+    if ($wantsJson) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['ok' => false, 'login' => true, 'url' => url('views/wishlist.php'), 'type' => 'info', 'message' => 'Create an account or log in to save pieces to your wishlist.']);
+        exit;
+    }
+    redirect('views/wishlist.php');
+}
+$added = $productId ? $cart->toggleWishlist($productId, current_customer_id(), shopper_key()) : null;
 
 if ($added === null) {
     $reply(false, 'error', 'That product could not be found.');
 }
-$count = count($cart->getWishlistIds(current_customer_id(), get_ip()));
+$count = count($cart->getWishlistIds(current_customer_id(), shopper_key()));
 $reply(true, $added ? 'success' : 'info', $added ? 'Added to your wishlist.' : 'Removed from your wishlist.', [
     'added' => $added,
     'count' => $count,

@@ -4,53 +4,40 @@ require_page_enabled('about');
 
 $pageTitle = 'About | Coloured Yarns and More';
 $activeNav = 'about';
+$pageCss = ['css/pages.css'];
 require __DIR__ . '/layout/header.php';
 ?>
 <div class="page-container active" id="aboutPage">
-  <div class="editorial-banner" style="background-image: linear-gradient(to bottom, rgba(26,26,26,0.35), rgba(26,26,26,0.65)), url('<?= url('images/about_mood_editorial.png') ?>');">
-    <div class="editorial-banner-content">
-      <span class="editorial-banner-subtitle">The Brand Story</span>
-      <h1 class="editorial-banner-title">Coloured Yarns</h1>
+  <div class="container shop-wide page-top">
+    <div class="breadcrumb-container">
+      <a href="<?= url('index.php') ?>" class="breadcrumb-link">HOME</a>
+      <span class="breadcrumb-separator">›</span>
+      <span class="breadcrumb-active">ABOUT</span>
     </div>
-  </div>
 
-  <div class="editorial-container" style="padding-top: 20px;">
-    <div class="about-grid">
-      <div class="about-text-column">
-        <p class="about-lead"><span class="drop-cap">B</span>ridging the rich textile heritage of West Africa with modern everyday style. Handmade pieces for the modern wardrobe.</p>
-        <p>Coloured Yarns and More brings African prints and standard fabrics together in clothing that is cut and sewn by hand. Based in Accra, Ghana, our tailors make everyday wear and occasion wear that honours our craft while fitting the way people live and dress today.</p>
+    <header class="page-head">
+      <h1 class="page-title">Our Story</h1>
+      <p class="page-lead">Coloured Yarns and More is a small fashion shop in Adjiringanor, Legon. We make tie-dye, batik and Krobo bead pieces by hand: clothes and accessories you can wear every day, not only on special occasions.</p>
+      <p class="page-lead">Every piece is dyed, cut and sewn in small batches, so no two prints come out exactly the same. If something isn't quite your size or colour, tell us and we'll make it for you.</p>
+    </header>
 
-        <blockquote class="editorial-quote">
-          "Threads of identity, woven into modern form."
-        </blockquote>
-
-        <p>Every piece is made in small runs by local tailors, with care for quality over speed, texture over mass production, and heritage over passing trends.</p>
-      </div>
-      <div class="about-image-column" style="margin-top: 15px;">
-        <div class="brand-values" style="border-top: none; padding-top: 0; margin-top: 0;">
-          <div class="craft-pillar">
-            <span class="craft-num">01</span>
-            <div class="craft-body">
-              <h4>Heritage Fabrics</h4>
-              <p>Genuine African prints and handloom cloth, alongside quality standard fabrics, each with its own story.</p>
-            </div>
-          </div>
-          <div class="craft-pillar">
-            <span class="craft-num">02</span>
-            <div class="craft-body">
-              <h4>Made to Fit</h4>
-              <p>Every pattern is cut to sit well and last, from everyday pieces to premium occasion wear.</p>
-            </div>
-          </div>
-          <div class="craft-pillar">
-            <span class="craft-num">03</span>
-            <div class="craft-body">
-              <h4>Slow Fashion</h4>
-              <p>Small, careful runs, with offcuts turned into accessories so less fabric goes to waste.</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="pg-body pg-about">
+      <section>
+        <h2>How our pieces are made</h2>
+        <p>Our tie-dye and batik are dyed by hand, and our accessories are finished with Krobo beads, so every piece has its own character.</p>
+      </section>
+      <section>
+        <h2>Made for you</h2>
+        <p>Because we make everything ourselves, we can make it your way. Choose a piece you like and ask for it in another colour or size, or send us your own measurements. You'll see the price before you pay, along with a date for when it will be ready.</p>
+      </section>
+      <section>
+        <h2>Something to give</h2>
+        <p>Our pieces make thoughtful gifts. Build a gift box with the pieces you choose, add a note in your own words, and we'll pack it for you, ready to hand over.</p>
+      </section>
+      <section>
+        <h2>Find us at fairs and events</h2>
+        <p>You'll also find us at fairs and events, where you can see our pieces up close. Follow us on Instagram at <a href="https://www.instagram.com/<?= e(SHOP_INSTAGRAM) ?>/" target="_blank" rel="noopener">@<?= e(SHOP_INSTAGRAM) ?></a> to see where we'll be next.</p>
+      </section>
     </div>
   </div>
 </div>

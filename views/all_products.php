@@ -8,7 +8,7 @@ $priceCeiling = $productCtrl->getPriceCeiling();
 
 // ---- Read the filters from the URL ----
 $sections = ['all' => 'All', 'women' => 'Women', 'men' => 'Men', 'accessories' => 'Accessories'];
-$sorts = ['featured' => 'Featured', 'price-low-high' => 'Price: Low to High', 'price-high-low' => 'Price: High to Low', 'alpha-a-z' => 'Alphabetically: A-Z'];
+$sorts = ['featured' => 'Featured', 'newest' => 'New In', 'price-low-high' => 'Price: Low to High', 'price-high-low' => 'Price: High to Low', 'alpha-a-z' => 'Alphabetically: A-Z'];
 
 $section = array_key_exists($_GET['section'] ?? '', $sections) ? $_GET['section'] : 'all';
 $sort = array_key_exists($_GET['sort'] ?? '', $sorts) ? $_GET['sort'] : 'featured';
@@ -46,7 +46,39 @@ function shop_url(array $state, array $changes, int $ceiling): string
 $catNames = array_column($categories, 'cat_name', 'cat_id');
 $hasFilters = $section !== 'all' || $types || $minPrice > 0 || $maxPrice < $priceCeiling || $inStockOnly;
 
-$pageTitle = 'Shop | Coloured Yarns and More';
+// Page heading and category chips. The heading names what is being shown when it is one simple choice.
+$shopMenu = $productCtrl->shopMenu();
+$onlyCat = count($types) === 1 ? ($catNames[$types[0]] ?? '') : '';
+$otherFilters = $minPrice > 0 || $maxPrice < $priceCeiling || $inStockOnly;
+if ($section === 'accessories' && !$types) {
+    $heading = 'Bags & Clutches';
+    $intro = 'Krobo bead clutches and frame purses, beaded, woven and crocheted by hand.';
+} elseif ($onlyCat !== '' && $section === 'all') {
+    $heading = $onlyCat;
+    $intro = $onlyCat === 'Tops'
+        ? 'Handmade tops in wax print and soft faux suede, cut and sewn in Ghana.'
+        : 'Handmade ' . mb_strtolower($onlyCat) . ' in tie-dye, batik and wax print, cut and sewn in Ghana.';
+} elseif ($sort === 'newest' && !$types && $section === 'all') {
+    $heading = 'New In';
+    $intro = 'The latest pieces from our workshop, newest first.';
+} else {
+    $heading = $section === 'all' ? 'Shop All' : $sections[$section];
+    $intro = 'Hand-dyed tie-dye, batik and wax print pieces, and beaded bags, made in Ghana.';
+}
+// Chips: [label, url, active]
+$plain = ['section' => 'all', 'type' => [], 'min' => 0, 'max' => $priceCeiling, 'in_stock' => 0, 'sort' => 'featured'];
+$chips = [
+    ['All', shop_url($state, $plain, $priceCeiling), $section === 'all' && !$types && $sort !== 'newest' && !$otherFilters],
+    ['New In', shop_url($state, array_merge($plain, ['sort' => 'newest']), $priceCeiling), $section === 'all' && !$types && $sort === 'newest'],
+];
+foreach ($shopMenu['clothing'] as $cat) {
+    $chips[] = [$cat['name'], shop_url($state, array_merge($plain, ['type' => [$cat['id']]]), $priceCeiling), $types === [$cat['id']] && $section === 'all'];
+}
+if ($shopMenu['accessories']) {
+    $chips[] = ['Bags & Clutches', shop_url($state, array_merge($plain, ['section' => 'accessories']), $priceCeiling), $section === 'accessories' && !$types];
+}
+
+$pageTitle = ($heading === 'Shop All' ? 'Shop' : $heading) . ' | Coloured Yarns and More';
 $activeNav = 'shop';
 require __DIR__ . '/layout/header.php';
 ?>
@@ -56,7 +88,25 @@ require __DIR__ . '/layout/header.php';
     <div class="breadcrumb-container">
       <a href="<?= url('index.php') ?>" class="breadcrumb-link">HOME</a>
       <span class="breadcrumb-separator">›</span>
-      <span class="breadcrumb-active">PRODUCTS</span>
+      <?php if ($heading === 'Shop All'): ?>
+        <span class="breadcrumb-active">SHOP</span>
+      <?php else: ?>
+        <a href="<?= url('views/all_products.php') ?>" class="breadcrumb-link">SHOP</a>
+        <span class="breadcrumb-separator">›</span>
+        <span class="breadcrumb-active"><?= e(mb_strtoupper($heading)) ?></span>
+      <?php endif; ?>
+    </div>
+
+    <div class="shop-hero">
+      <div class="shop-hero-text">
+        <h1 class="page-title"><?= e($heading) ?></h1>
+        <p class="page-lead"><?= e($intro) ?></p>
+      </div>
+      <nav class="shop-chips" aria-label="Shop by category">
+        <?php foreach ($chips as [$label, $href, $active]): ?>
+          <a class="shop-chip<?= $active ? ' is-active' : '' ?>" href="<?= e($href) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+        <?php endforeach; ?>
+      </nav>
     </div>
   </div>
 

@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../core/core.php';
 require_admin();
 require_once APP_ROOT . '/controllers/CustomOrderController.php';
+require_once APP_ROOT . '/controllers/EmailController.php';
 
 require_post();
 verify_csrf();
@@ -27,7 +28,8 @@ if ($op === 'quote') {
         flash('error', $result['error']);
         redirect($back);
     }
-    flash('success', 'Quote sent. The customer can now accept and pay from their account.');
+    EmailController::customQuote($requestId);
+    flash('success', 'Quote sent and emailed to the customer. They can now accept and pay from their account.');
     redirect($back);
 }
 
@@ -44,7 +46,10 @@ if ($op === 'assign') {
 
 if ($op === 'decline') {
     $result = $ctrl->decline($requestId, $note);
-    flash($result['success'] ? 'info' : 'error', $result['success'] ? 'Request declined.' : $result['error']);
+    if ($result['success']) {
+        EmailController::customDeclined($requestId);
+    }
+    flash($result['success'] ? 'info' : 'error', $result['success'] ? 'Request declined. The customer has been emailed.' : $result['error']);
     redirect($back);
 }
 

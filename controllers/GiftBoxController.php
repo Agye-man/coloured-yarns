@@ -6,6 +6,8 @@ require_once __DIR__ . '/../classes/ProductClass.php';
  * Controller: the gift box builder.
  * The box being built lives in the session until the shopper adds it to the bag:
  *   $_SESSION['gift_box'] = ['size' => 2|3|4|null, 'items' => [['p_id' => int, 'size' => string, 'color_id' => int|null], ...]]
+ * Box sizes (GIFT_BOX_SIZES): 2 pieces is Small, 3 Medium, 4 Large. The shopper can pick one ('size'), or not;
+ * either way the box grows to fit when more pieces go in. A box closes once every space is filled.
  * Only ids are stored; product details are looked up fresh every time, so prices and stock are always current.
  */
 class GiftBoxController
@@ -27,12 +29,36 @@ class GiftBoxController
         return $_SESSION['gift_box'];
     }
 
+    /** Fewest pieces a box can be closed with (the Small box). */
+    public static function minPieces(): int
+    {
+        return min(array_keys(GIFT_BOX_SIZES));
+    }
+
+    /** Most pieces a box holds (the Large box). */
+    public static function maxPieces(): int
+    {
+        return max(array_keys(GIFT_BOX_SIZES));
+    }
+
+    /** The box that fits this many pieces: the smallest one with room for them all. */
+    public static function sizeFor(int $pieces): int
+    {
+        foreach (array_keys(GIFT_BOX_SIZES) as $size) {   // listed smallest first
+            if ($size >= $pieces) {
+                return $size;
+            }
+        }
+        return self::maxPieces();
+    }
+
     /** @return array{type:string, message:string} */
     private static function result(string $type, string $message): array
     {
         return ['type' => $type, 'message' => $message];
     }
 
+    /** The shopper picks a box size. A box smaller than what's already in it can't be picked. */
     public function chooseSize(int $size): array
     {
         if (!isset(GIFT_BOX_SIZES[$size])) {
@@ -40,7 +66,7 @@ class GiftBoxController
         }
         $draft = &$this->draft();
         if (count($draft['items']) > $size) {
-            return self::result('error', 'That box holds ' . $size . ' pieces. Take some out first.');
+            return self::result('error', 'A ' . GIFT_BOX_SIZES[$size] . ' box holds ' . $size . ' pieces. Take some out first.');
         }
         $draft['size'] = $size;
         return self::result('', '');
@@ -49,11 +75,8 @@ class GiftBoxController
     public function addItem(int $productId, string $size, int $colorId): array
     {
         $draft = &$this->draft();
-        if ($draft['size'] === null) {
-            return self::result('error', 'Choose a box size first.');
-        }
-        if (count($draft['items']) >= $draft['size']) {
-            return self::result('info', 'Your box is full. Take a piece out to swap it.');
+        if (count($draft['items']) >= self::maxPieces()) {
+            return self::result('info', 'Your box is full: a ' . GIFT_BOX_SIZES[self::maxPieces()] . ' box holds ' . self::maxPieces() . ' pieces. Take one out to swap it.');
         }
 
         $product = $this->products->getProductById($productId);
@@ -67,11 +90,13 @@ class GiftBoxController
         $colorIds = array_map('intval', array_column($this->products->getColorsFor([$productId])[$productId] ?? [], 'color_id'));
         $colorId = $colorIds ? (in_array($colorId, $colorIds, true) ? $colorId : $colorIds[0]) : null;
 
-        $alreadyInBox = count(array_filter($draft['items'], fn ($i) => $i['p_id'] === $productId));
-        if ($alreadyInBox >= (int) $product['product_stock']) {
-            return self::result('error', (int) $product['product_stock'] <= 0
-                ? 'Sorry, ' . $product['product_title'] . ' is out of stock.'
-                : 'Only ' . (int) $product['product_stock'] . ' of ' . $product['product_title'] . ' in stock.');
+        // Stock is per size.
+        $stock = $this->products->getSizeStock($productId, $size);
+        $alreadyInBox = count(array_filter($draft['items'], fn ($i) => $i['p_id'] === $productId && $i['size'] === $size));
+        if ($alreadyInBox >= $stock) {
+            return self::result('error', $stock <= 0
+                ? 'Sorry, ' . $product['product_title'] . ' in size ' . $size . ' is sold out.'
+                : 'Only ' . $stock . ' of ' . $product['product_title'] . ' in size ' . $size . ' in stock.');
         }
 
         $draft['items'][] = ['p_id' => $productId, 'size' => $size, 'color_id' => $colorId];
@@ -87,16 +112,10 @@ class GiftBoxController
         }
     }
 
+    /** Empty the box. */
     public function startOver(): void
     {
         $_SESSION['gift_box'] = ['size' => null, 'items' => []];
-    }
-
-    /** Take every piece out but keep the chosen box size. */
-    public function clearItems(): void
-    {
-        $draft = &$this->draft();
-        $draft['items'] = [];
     }
 
     /**
@@ -133,15 +152,19 @@ class GiftBoxController
         $newIndex = $_SESSION['gift_box_new'] ?? null;
         unset($_SESSION['gift_box_new']);
 
-        $size = $draft['size'];
+        $count = count($pieces);
+        // The chosen size, or bigger if more pieces went in; with no choice, the smallest box that fits.
+        $chosen = isset(GIFT_BOX_SIZES[(int) ($draft['size'] ?? 0)]) ? (int) $draft['size'] : 0;
+        $size = max($chosen, self::sizeFor($count));
         return [
             'size'        => $size,
-            'name'        => $size ? GIFT_BOX_SIZES[$size] . ' Gift Box' : '',
+            'name'        => GIFT_BOX_SIZES[$size] . ' Gift Box',
             'pieces'      => $pieces,
             'items_total' => round($total, 2),
             'wrap_fee'    => (float) GIFT_WRAP_FEE,
             'total'       => round($total + GIFT_WRAP_FEE, 2),
-            'full'        => $size !== null && count($pieces) === $size,
+            'ready'       => $count >= $size,               // every space filled: the box can close
+            'full'        => $count >= self::maxPieces(),   // no room for another piece
             'new_index'   => $newIndex,
         ];
     }
@@ -165,18 +188,20 @@ class GiftBoxController
     public function addToBag(string $to, string $from, string $message, bool $hidePrices, ?int $customerId, string $ip): array
     {
         $box = $this->getBox();
-        if (!$box['full']) {
+        if (!$box['ready']) {
             return self::result('error', 'Fill every space in the box before closing it.');
         }
 
+        // Stock is per size: count what the box needs of each product size.
         $needed = [];
         foreach ($box['pieces'] as $piece) {
-            $needed[$piece['p_id']] = ($needed[$piece['p_id']] ?? 0) + 1;
+            $k = $piece['p_id'] . '|' . $piece['size'];
+            $needed[$k] = ($needed[$k] ?? 0) + 1;
         }
         foreach ($box['pieces'] as $piece) {
-            $stock = (int) $piece['product']['product_stock'];
-            if ($needed[$piece['p_id']] > $stock) {
-                return self::result('error', 'Only ' . max(0, $stock) . ' of ' . $piece['product']['product_title'] . ' left. Please swap it for another piece.');
+            $stock = $this->products->getSizeStock((int) $piece['p_id'], $piece['size']);
+            if ($needed[$piece['p_id'] . '|' . $piece['size']] > $stock) {
+                return self::result('error', 'Only ' . $stock . ' of ' . $piece['product']['product_title'] . ' in size ' . $piece['size'] . ' left. Please swap it for another piece.');
             }
         }
 

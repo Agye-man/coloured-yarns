@@ -9,16 +9,16 @@ $box = $giftCtrl->getBox();
 
 /*
  * Three steps, shown in the step bar:
- *   1 Fill your box     - choose a size, then add pieces        (views: 'size', 'fill')
+ *   1 Fill your box     - add 2 to 4 pieces; the box size follows (view: 'fill')
  *   2 Note & delivery   - box closes, tag names, note            (view:  'note', ?step=note)
  *   3 Checkout          - the box goes in the bag and checkout opens
  */
 $wantsNote = ($_GET['step'] ?? '') === 'note';
-if ($wantsNote && !$box['full']) {
+if ($wantsNote && !$box['ready']) {
     flash('info', 'Fill every space in your box first.');
     redirect('views/gift_box.php');
 }
-$view = !$box['size'] ? 'size' : ($wantsNote ? 'note' : 'fill');
+$view = $wantsNote ? 'note' : 'fill';
 $stepNow = $view === 'note' ? 2 : 1;
 
 // Product picker (step 1): every product, optionally narrowed to one category (?cat=N).
@@ -31,7 +31,11 @@ $products = $view === 'fill' ? $productCtrl->getProducts($catId ? ['cat_ids' => 
 $returnQuery = $catId ? 'cat=' . $catId : '';
 
 $filled = count($box['pieces']);
-$spacesLeft = $box['size'] ? $box['size'] - $filled : 0;
+$minPieces = GiftBoxController::minPieces();
+$toClose = max(0, $box['size'] - $filled);   // spaces still empty before the box can close
+// The next size up, if there is one: "Add one more piece for a Medium box".
+$nextSize = $box['full'] ? null : GiftBoxController::sizeFor($filled + 1);
+$nextSize = $nextSize !== null && $nextSize !== $box['size'] ? $nextSize : null;
 $noteValue = old('gift_message');
 $toValue = old('gift_to');
 $fromValue = old('gift_from');
@@ -95,11 +99,11 @@ require __DIR__ . '/layout/header.php';
     </div>
 
     <div class="gb-intro">
-      <h1 class="gb-title"><?= $view === 'note' ? 'Your box is closed' : 'Build a Gift Box' ?></h1>
-      <p class="gb-lead">
+      <h1 class="page-title"><?= $view === 'note' ? 'Your box is closed' : 'Build a Gift Box' ?></h1>
+      <p class="page-lead">
         <?= $view === 'note'
             ? 'Add the names for the tag and a note to go inside. We wrap it by hand in our Accra workshop.'
-            : 'Choose a box and fill every space with pieces you love. Then close it and add your note.' ?>
+            : 'Pick a box size, or just add ' . $minPieces . ' to ' . GiftBoxController::maxPieces() . ' pieces and the box grows with them. Then close it and add your note.' ?>
       </p>
     </div>
 
@@ -117,37 +121,13 @@ require __DIR__ . '/layout/header.php';
     </ol>
   </div>
 
-  <?php if ($view === 'size'): ?>
-    <!-- Step 1a: choose a box -->
-    <div class="container shop-wide">
-      <div class="gb-sizes">
-        <?php foreach (GIFT_BOX_SIZES as $pieces => $name): ?>
-          <form action="<?= url('actions/gift_box_action.php') ?>" method="POST" class="gb-size-card">
-            <?= csrf_field() ?>
-            <input type="hidden" name="op" value="size" />
-            <input type="hidden" name="box_size" value="<?= $pieces ?>" />
-            <button type="submit" class="gb-size-btn">
-              <span class="gb-photo-stage gb-mini size-<?= $pieces ?>" aria-hidden="true">
-                <img class="gb-photo" src="<?= url('images/giftbox/box_open.jpg') ?>" alt="" loading="lazy" />
-                <span class="gb-contents"><span class="gb-grid"><?= str_repeat('<span class="gb-slot"></span>', $pieces) ?></span></span>
-              </span>
-              <span class="gb-size-name"><?= e($name) ?></span>
-              <span class="gb-size-meta"><?= $pieces ?> pieces</span>
-              <span class="gb-size-cta">Choose this box <i class="ri-arrow-right-line"></i></span>
-            </button>
-          </form>
-        <?php endforeach; ?>
-      </div>
-      <p class="gb-sizes-note">Gift wrapping: <strong><?= e($wrapLabel) ?></strong> per box. Any piece from the shop can go in.</p>
-    </div>
-
-  <?php elseif ($view === 'fill'): ?>
-    <!-- Step 1b: fill the box -->
+  <?php if ($view === 'fill'): ?>
+    <!-- Step 1: fill the box -->
     <div class="container shop-wide gb-layout">
 
       <main class="gb-picker" aria-label="Choose pieces">
         <div class="gb-picker-head">
-          <h2 class="gb-h2"><?= $box['full'] ? 'Your box is full' : 'Add ' . $spacesLeft . ' more piece' . ($spacesLeft === 1 ? '' : 's') ?></h2>
+          <h2 class="gb-h2"><?= $box['full'] ? 'Your box is full' : ($toClose > 0 ? 'Add ' . $toClose . ' more piece' . ($toClose === 1 ? '' : 's') : 'Add another piece, or close your box') ?></h2>
           <nav class="gb-chips" aria-label="Filter by category">
             <a class="gb-chip<?= $catId === 0 ? ' active' : '' ?>" href="<?= url('views/gift_box.php') ?>">All</a>
             <?php foreach ($categories as $cat): ?>
@@ -191,11 +171,11 @@ require __DIR__ . '/layout/header.php';
                     <input type="hidden" name="color_id" value="<?= (int) $p['colors'][0]['color_id'] ?>" />
                   <?php endif; ?>
 
-                  <?php if (count($p['sizes']) > 1): ?>
+                  <?php if (count($p['sizes']) > 1): $firstFree = null; ?>
                     <label class="visually-hidden" for="gbSize<?= $pid ?>">Size</label>
                     <select id="gbSize<?= $pid ?>" name="size" class="gb-select">
-                      <?php foreach ($p['sizes'] as $s): ?>
-                        <option value="<?= e($s) ?>"><?= e($s) ?></option>
+                      <?php foreach ($p['sizes'] as $s): $out = (int) ($p['size_stock'][$s] ?? 0) <= 0; ?>
+                        <option value="<?= e($s) ?>"<?= $out ? ' disabled' : '' ?><?= !$out && $firstFree === null && ($firstFree = $s) ? ' selected' : '' ?>><?= e($s) ?><?= $out ? ' (sold out)' : '' ?></option>
                       <?php endforeach; ?>
                     </select>
                   <?php elseif ($p['sizes']): ?>
@@ -216,14 +196,17 @@ require __DIR__ . '/layout/header.php';
         <div class="gb-panel-head">
           <div>
             <h2 class="gb-h2"><?= e($box['name']) ?></h2>
-            <p class="gb-count"><span id="gbFilledCount"><?= $filled ?></span> of <?= (int) $box['size'] ?> spaces filled</p>
+            <p class="gb-count"><?= $filled ?> piece<?= $filled === 1 ? '' : 's' ?> in the box</p>
           </div>
-          <div class="gb-size-switch" role="group" aria-label="Box size">
-            <?php foreach (GIFT_BOX_SIZES as $pieces => $name): ?>
-              <?= gift_op_form('size', ['box_size' => $pieces], (string) $pieces, 'gb-size-pill' . ($pieces === $box['size'] ? ' active' : ''), $returnQuery,
-                  ' title="' . e($name) . ' box, ' . $pieces . ' pieces"' . ($pieces === $box['size'] ? ' aria-pressed="true"' : '') . ($pieces < $filled ? ' disabled' : '')) ?>
-            <?php endforeach; ?>
-          </div>
+        </div>
+        <!-- Box size: pick one, or let it grow with the pieces. A size smaller than what's in the box can't be picked. -->
+        <div class="gb-size-scale" role="group" aria-label="Box size">
+          <?php foreach (GIFT_BOX_SIZES as $pieces => $name): ?>
+            <?= gift_op_form('size', ['box_size' => $pieces], '<strong>' . e($name) . '</strong><span>' . $pieces . ' pieces</span>',
+                'gb-size-opt' . ($pieces === $box['size'] ? ' is-current' : ''), $returnQuery,
+                ' aria-pressed="' . ($pieces === $box['size'] ? 'true' : 'false') . '"'
+                . ($pieces < $filled ? ' disabled title="Take a piece out to choose this box"' : '')) ?>
+          <?php endforeach; ?>
         </div>
 
         <!-- The open box (photo); the pieces sit on its tissue paper -->
@@ -258,15 +241,14 @@ require __DIR__ . '/layout/header.php';
           <div class="gb-total"><dt>Box total</dt><dd><?= money($box['total']) ?></dd></div>
         </dl>
 
-        <?php if ($box['full']): ?>
+        <?php if ($box['ready']): ?>
+          <?php if ($nextSize !== null): ?>
+            <p class="gb-hint"><i class="ri-add-circle-line"></i> Add one more piece for a <?= e(GIFT_BOX_SIZES[$nextSize]) ?> box.</p>
+          <?php endif; ?>
           <a class="gb-close-btn" href="<?= url('views/gift_box.php?step=note') ?>">Close the box <i class="ri-arrow-right-line"></i></a>
         <?php else: ?>
-          <p class="gb-hint"><i class="ri-gift-line"></i> Fill <?= $spacesLeft ?> more space<?= $spacesLeft === 1 ? '' : 's' ?> to close the box.</p>
+          <p class="gb-hint"><i class="ri-gift-line"></i> Fill <?= $toClose ?> more space<?= $toClose === 1 ? '' : 's' ?> to close the box.</p>
         <?php endif; ?>
-
-        <div class="gb-panel-foot">
-          <?= gift_op_form('reset', [], 'Choose a different box', 'gb-link-btn', '', ' data-confirm-reset="Empty this box and choose a different one?"') ?>
-        </div>
       </aside>
     </div>
 
@@ -291,7 +273,7 @@ require __DIR__ . '/layout/header.php';
         <div class="gb-note-summary">
           <div class="gb-note-summary-head">
             <h2 class="gb-h2"><?= e($box['name']) ?></h2>
-            <p class="gb-count"><?= (int) $box['size'] ?> pieces, wrapped by hand</p>
+            <p class="gb-count"><?= $filled ?> pieces, wrapped by hand</p>
           </div>
           <ul class="gb-list gb-note-list">
             <?php foreach ($box['pieces'] as $piece): ?>
@@ -345,7 +327,7 @@ require __DIR__ . '/layout/header.php';
           <p class="gb-delivery">
             <i class="ri-truck-line"></i>
             <span>You'll enter the delivery address at checkout. Send it straight to <?= $toValue !== '' ? e($toValue) : 'the person' ?> or to yourself.
-            Free delivery in Ghana on orders over <?= money(FREE_DELIVERY_THRESHOLD) ?>, otherwise <?= money(DELIVERY_FEE) ?>.</span>
+            <?= delivery_blurb() ?></span>
           </p>
         </section>
 

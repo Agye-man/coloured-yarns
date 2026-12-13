@@ -15,7 +15,7 @@ class Database
         try {
             $this->conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
             $this->conn->set_charset('utf8mb4');
-        } catch (mysqli_exception $e) {
+        } catch (mysqli_sql_exception $e) {
             error_log('DB connection failed: ' . $e->getMessage());
             die('Connection failed.');
         }

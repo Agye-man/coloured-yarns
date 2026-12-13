@@ -3,13 +3,15 @@
  * Shared page header (View layout). Include after core.php.
  * Optional variables set by the page before including:
  *   $pageTitle  - text for <title>
- *   $activeNav  - 'home' | 'shop' | 'gift' | 'fabrics' | 'about' | 'contact'
+ *   $activeNav  - 'home' | 'shop' | 'gift' | 'collections' | 'about' | 'contact'
  *   $pageCss    - extra stylesheets for this page only, e.g. ['css/giftbox.css']
  *   $bodyClass  - extra class on <body>
  * Also adds the Christmas decorations (lights here, snow and snowmen in footer.php) when they are on.
  */
 require_once APP_ROOT . '/controllers/CartController.php';
 require_once APP_ROOT . '/controllers/SettingsController.php';
+require_once APP_ROOT . '/controllers/ProductController.php';
+require_once APP_ROOT . '/controllers/CollectionController.php';
 
 $pageTitle = $pageTitle ?? 'Coloured Yarns and More | Handmade African Fashion & Accessories';
 $activeNav = $activeNav ?? '';
@@ -27,11 +29,13 @@ if ($festive['on']) {
 
 $cartCtrl = new CartController();
 $shopperId = current_customer_id();
-$cartItems = $cartCtrl->getCartItems($shopperId, get_ip());
+$cartItems = $cartCtrl->getCartItems($shopperId, shopper_key());
 $cartCount = array_sum(array_column($cartItems, 'qty'));
-$wishlistIds = $cartCtrl->getWishlistIds($shopperId, get_ip());
+$wishlistIds = $cartCtrl->getWishlistIds($shopperId, shopper_key());
 $firstName = is_logged_in() ? explode(' ', (string) $_SESSION['customer_name'])[0] : '';
 $searchQuery = isset($_GET['q']) ? (string) $_GET['q'] : '';
+$shopMenu = (new ProductController())->shopMenu();
+$collectionMenu = CollectionController::menu();
 
 function nav_active(string $name, string $active): string
 {
@@ -82,9 +86,56 @@ function nav_active(string $name, string $active): string
 
       <nav class="nav-menu">
         <a href="<?= url('index.php') ?>" class="nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
-        <a href="<?= url('views/all_products.php') ?>" class="nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
+        <!-- Shop opens a menu on hover / keyboard focus (and on tap, see main.js); the link itself still goes to the shop -->
+        <div class="nav-item nav-item--mega" data-mega>
+          <a href="<?= url('views/all_products.php') ?>" class="nav-link<?= nav_active('shop', $activeNav) ?>" aria-haspopup="true" aria-expanded="false" data-mega-link>Shop <i class="ri-arrow-down-s-line nav-caret" aria-hidden="true"></i></a>
+          <div class="mega" data-mega-panel>
+            <div class="container mega-inner">
+              <div class="mega-col">
+                <h4 class="mega-heading">Shop</h4>
+                <a class="mega-link mega-link--strong" href="<?= url('views/all_products.php?sort=newest') ?>">New In</a>
+                <a class="mega-link" href="<?= url('views/all_products.php') ?>">Shop All</a>
+                <a class="mega-link" href="<?= url('views/all_products.php?in_stock=1') ?>">Ready to Ship</a>
+                <a class="mega-link" href="<?= url('views/gift_box.php') ?>">Build a Gift Box</a>
+              </div>
+              <?php if ($shopMenu['clothing']): ?>
+                <div class="mega-col">
+                  <h4 class="mega-heading">Clothing</h4>
+                  <?php foreach ($shopMenu['clothing'] as $cat): ?>
+                    <a class="mega-link" href="<?= url('views/all_products.php?type[]=' . $cat['id']) ?>"><?= e($cat['name']) ?></a>
+                  <?php endforeach; ?>
+                </div>
+              <?php endif; ?>
+              <div class="mega-col">
+                <h4 class="mega-heading">Accessories</h4>
+                <?php if ($shopMenu['accessories']): ?>
+                  <a class="mega-link" href="<?= url('views/all_products.php?section=accessories') ?>">Bags &amp; Clutches</a>
+                <?php endif; ?>
+              </div>
+              <?php if ($collectionMenu): ?>
+                <div class="mega-col">
+                  <h4 class="mega-heading">Collections</h4>
+                  <?php foreach (array_slice($collectionMenu, 0, 6) as $col): ?>
+                    <a class="mega-link" href="<?= e(CollectionController::url($col['slug'])) ?>"><?= e($col['name']) ?></a>
+                  <?php endforeach; ?>
+                  <a class="mega-link mega-link--all" href="<?= url('views/collections.php') ?>">All collections <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+                </div>
+              <?php endif; ?>
+              <?php if ($f = $shopMenu['feature']): ?>
+                <a class="mega-feature" href="<?= url('views/single_product.php?id=' . (int) $f['product_id']) ?>">
+                  <span class="mega-feature-img"><img src="<?= e(product_img($f['product_image'])) ?>" alt="" loading="lazy" /></span>
+                  <span class="mega-feature-text">
+                    <small>Just in</small>
+                    <strong><?= e($f['product_title']) ?></strong>
+                    <span class="mega-feature-cta">Shop now <i class="ri-arrow-right-line" aria-hidden="true"></i></span>
+                  </span>
+                </a>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+        <a href="<?= url('views/collections.php') ?>" class="nav-link<?= nav_active('collections', $activeNav) ?>">Collections</a>
         <a href="<?= url('views/gift_box.php') ?>" class="nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
-        <a href="<?= url('views/fabrics.php') ?>" class="nav-link<?= nav_active('fabrics', $activeNav) ?>">Fabrics</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link<?= nav_active('about', $activeNav) ?>">About</a>
         <?php endif; ?>
@@ -148,6 +199,9 @@ function nav_active(string $name, string $active): string
                   </li>
                   <li class="dropdown-menu-item">
                     <a href="<?= url('views/account/my_account.php?tab=orders') ?>"><i class="ri-file-list-3-line"></i> Order History</a>
+                  </li>
+                  <li class="dropdown-menu-item">
+                    <a href="<?= url('views/account/my_account.php#security') ?>"><i class="ri-lock-password-line"></i> Change Password</a>
                   </li>
                   <?php if (is_admin()): ?>
                     <li class="dropdown-menu-item">

@@ -17,11 +17,11 @@ class ReportsClass extends Database
             'SELECT COUNT(*) AS orders, COALESCE(SUM(o.total), 0) AS sales, COALESCE(SUM(o.subtotal), 0) AS pieces_value,
                     COALESCE(SUM(o.gift_wrap_total), 0) AS gift_wrap, COALESCE(SUM(o.delivery_fee), 0) AS delivery,
                     COUNT(DISTINCT COALESCE(CAST(o.customer_id AS CHAR), o.ship_phone)) AS customers
-               FROM orders o WHERE ' . self::SOLD,
+               FROM cy_orders o WHERE ' . self::SOLD,
             'ss', [$from, $to]
         );
         $pieces = $this->fetchOne(
-            'SELECT COALESCE(SUM(d.qty), 0) AS n FROM orderdetails d JOIN orders o ON o.order_id = d.order_id WHERE ' . self::SOLD,
+            'SELECT COALESCE(SUM(d.qty), 0) AS n FROM cy_orderdetails d JOIN cy_orders o ON o.order_id = d.order_id WHERE ' . self::SOLD,
             'ss', [$from, $to]
         );
         return [
@@ -40,38 +40,12 @@ class ReportsClass extends Database
     {
         return $this->fetchAll(
             "SELECT COALESCE(c.cat_name, 'Removed products') AS name, SUM(d.qty) AS pieces, SUM(d.qty * d.unit_price) AS revenue
-               FROM orderdetails d
-               JOIN orders o ON o.order_id = d.order_id
-               LEFT JOIN products p ON p.product_id = d.product_id
-               LEFT JOIN categories c ON c.cat_id = p.product_cat
+               FROM cy_orderdetails d
+               JOIN cy_orders o ON o.order_id = d.order_id
+               LEFT JOIN cy_products p ON p.product_id = d.product_id
+               LEFT JOIN cy_categories c ON c.cat_id = p.product_cat
               WHERE " . self::SOLD . '
               GROUP BY name ORDER BY revenue DESC',
-            'ss', [$from, $to]
-        );
-    }
-
-    /** Piece sales by kind: ready-made, in a gift box, or made to order. */
-    public function byKind(string $from, string $to): array
-    {
-        return $this->fetchAll(
-            "SELECT CASE WHEN d.custom_id IS NOT NULL THEN 'Made to order'
-                         WHEN d.gift_box_id IS NOT NULL THEN 'In a gift box'
-                         ELSE 'Ready-made' END AS name,
-                    SUM(d.qty) AS pieces, SUM(d.qty * d.unit_price) AS revenue
-               FROM orderdetails d JOIN orders o ON o.order_id = d.order_id
-              WHERE " . self::SOLD . '
-              GROUP BY name ORDER BY revenue DESC',
-            'ss', [$from, $to]
-        );
-    }
-
-    /** Orders and sales per payment method. */
-    public function byPayment(string $from, string $to): array
-    {
-        return $this->fetchAll(
-            'SELECT o.payment_method AS name, COUNT(*) AS orders, SUM(o.total) AS revenue
-               FROM orders o WHERE ' . self::SOLD . '
-              GROUP BY o.payment_method ORDER BY revenue DESC',
             'ss', [$from, $to]
         );
     }
@@ -81,7 +55,7 @@ class ReportsClass extends Database
     {
         return $this->fetchAll(
             'SELECT o.ship_region AS name, COUNT(*) AS orders, SUM(o.total) AS revenue
-               FROM orders o WHERE ' . self::SOLD . '
+               FROM cy_orders o WHERE ' . self::SOLD . '
               GROUP BY o.ship_region ORDER BY revenue DESC, orders DESC',
             'ss', [$from, $to]
         );
@@ -92,7 +66,7 @@ class ReportsClass extends Database
     {
         $out = [];
         foreach ($this->fetchAll(
-            'SELECT order_status, COUNT(*) AS n, COALESCE(SUM(total), 0) AS value FROM orders
+            'SELECT order_status, COUNT(*) AS n, COALESCE(SUM(total), 0) AS value FROM cy_orders
               WHERE order_date >= ? AND order_date < ? GROUP BY order_status',
             'ss', [$from, $to]
         ) as $row) {
@@ -108,10 +82,10 @@ class ReportsClass extends Database
                        COALESCE(MAX(p.product_image), MAX(d.product_image)) AS product_image,
                        COALESCE(MAX(c.cat_name), 'Removed products') AS cat_name,
                        SUM(d.qty) AS pieces, SUM(d.qty * d.unit_price) AS revenue, COUNT(DISTINCT d.order_id) AS orders
-                  FROM orderdetails d
-                  JOIN orders o ON o.order_id = d.order_id
-                  LEFT JOIN products p ON p.product_id = d.product_id
-                  LEFT JOIN categories c ON c.cat_id = p.product_cat
+                  FROM cy_orderdetails d
+                  JOIN cy_orders o ON o.order_id = d.order_id
+                  LEFT JOIN cy_products p ON p.product_id = d.product_id
+                  LEFT JOIN cy_categories c ON c.cat_id = p.product_cat
                  WHERE " . self::SOLD . '
                  GROUP BY COALESCE(d.product_id, d.product_title)
                  ORDER BY revenue DESC, pieces DESC';
@@ -127,9 +101,9 @@ class ReportsClass extends Database
         return $this->fetchAll(
             'SELECT o.order_ref, o.invoice_no, o.order_date, o.order_status, o.ship_name, o.ship_phone, o.ship_region,
                     o.payment_method, o.momo_provider, o.subtotal, o.gift_wrap_total, o.delivery_fee, o.total,
-                    (SELECT COALESCE(SUM(qty), 0) FROM orderdetails d WHERE d.order_id = o.order_id) AS pieces,
+                    (SELECT COALESCE(SUM(qty), 0) FROM cy_orderdetails d WHERE d.order_id = o.order_id) AS pieces,
                     c.customer_email
-               FROM orders o LEFT JOIN customer c ON c.customer_id = o.customer_id
+               FROM cy_orders o LEFT JOIN cy_customer c ON c.customer_id = o.customer_id
               WHERE o.order_date >= ? AND o.order_date < ?
               ORDER BY o.order_date',
             'ss', [$from, $to]
@@ -143,10 +117,10 @@ class ReportsClass extends Database
                     d.size, d.color_name,
                     CASE WHEN d.custom_id IS NOT NULL THEN 'Made to order' WHEN d.gift_box_id IS NOT NULL THEN 'In a gift box' ELSE 'Ready-made' END AS kind,
                     d.qty, d.unit_price, d.qty * d.unit_price AS line_total
-               FROM orderdetails d
-               JOIN orders o ON o.order_id = d.order_id
-               LEFT JOIN products p ON p.product_id = d.product_id
-               LEFT JOIN categories c ON c.cat_id = p.product_cat
+               FROM cy_orderdetails d
+               JOIN cy_orders o ON o.order_id = d.order_id
+               LEFT JOIN cy_products p ON p.product_id = d.product_id
+               LEFT JOIN cy_categories c ON c.cat_id = p.product_cat
               WHERE o.order_date >= ? AND o.order_date < ?
               ORDER BY o.order_date, d.detail_id",
             'ss', [$from, $to]

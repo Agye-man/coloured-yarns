@@ -25,7 +25,7 @@ $_SESSION['customer_email'] = $customer['customer_email'];
 $_SESSION['user_role'] = (int) $customer['user_role'];
 
 // Anything the shopper added as a guest moves onto their account.
-(new CartController())->mergeGuestData((int) $customer['customer_id'], get_ip());
+(new CartController())->mergeGuestData((int) $customer['customer_id'], shopper_key());
 clear_old();
 
 flash('success', 'Signed in. Welcome back, ' . explode(' ', $customer['customer_name'])[0] . '!');

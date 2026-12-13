@@ -15,11 +15,11 @@ class TailorClass extends Database
     {
         $rows = $this->fetchAll(
             'SELECT t.*,
-                    (SELECT GROUP_CONCAT(s.cat_id ORDER BY c.cat_name) FROM tailor_specialties s JOIN categories c ON c.cat_id = s.cat_id WHERE s.tailor_id = t.tailor_id) AS cat_ids,
-                    (SELECT GROUP_CONCAT(c.cat_name ORDER BY c.cat_name SEPARATOR \'|\') FROM tailor_specialties s JOIN categories c ON c.cat_id = s.cat_id WHERE s.tailor_id = t.tailor_id) AS cat_names,
-                    (SELECT COUNT(*) FROM custom_requests r LEFT JOIN orders o ON o.order_id = r.order_id WHERE r.tailor_id = t.tailor_id AND ' . self::OPEN_JOB . ') AS open_jobs,
-                    (SELECT COUNT(*) FROM custom_requests r WHERE r.tailor_id = t.tailor_id) AS total_jobs
-               FROM tailors t
+                    (SELECT GROUP_CONCAT(s.cat_id ORDER BY c.cat_name) FROM cy_tailor_specialties s JOIN cy_categories c ON c.cat_id = s.cat_id WHERE s.tailor_id = t.tailor_id) AS cat_ids,
+                    (SELECT GROUP_CONCAT(c.cat_name ORDER BY c.cat_name SEPARATOR \'|\') FROM cy_tailor_specialties s JOIN cy_categories c ON c.cat_id = s.cat_id WHERE s.tailor_id = t.tailor_id) AS cat_names,
+                    (SELECT COUNT(*) FROM cy_custom_requests r LEFT JOIN cy_orders o ON o.order_id = r.order_id WHERE r.tailor_id = t.tailor_id AND ' . self::OPEN_JOB . ') AS open_jobs,
+                    (SELECT COUNT(*) FROM cy_custom_requests r WHERE r.tailor_id = t.tailor_id) AS total_jobs
+               FROM cy_tailors t
               ORDER BY t.is_active DESC, t.tailor_name'
         );
         foreach ($rows as &$row) {
@@ -46,7 +46,7 @@ class TailorClass extends Database
         $this->conn->begin_transaction();
         try {
             $this->execute(
-                'INSERT INTO tailors (tailor_name, tailor_phone, tailor_photo, tailor_notes, is_active) VALUES (?, ?, ?, ?, ?)',
+                'INSERT INTO cy_tailors (tailor_name, tailor_phone, tailor_photo, tailor_notes, is_active) VALUES (?, ?, ?, ?, ?)',
                 'ssssi', [$d['name'], $d['phone'], $d['photo'], $d['notes'], $d['active']]
             );
             $id = $this->lastId();
@@ -64,7 +64,7 @@ class TailorClass extends Database
         $this->conn->begin_transaction();
         try {
             $this->execute(
-                'UPDATE tailors SET tailor_name = ?, tailor_phone = ?, tailor_photo = ?, tailor_notes = ?, is_active = ? WHERE tailor_id = ?',
+                'UPDATE cy_tailors SET tailor_name = ?, tailor_phone = ?, tailor_photo = ?, tailor_notes = ?, is_active = ? WHERE tailor_id = ?',
                 'ssssii', [$d['name'], $d['phone'], $d['photo'], $d['notes'], $d['active'], $tailorId]
             );
             $this->saveSpecialties($tailorId, $d['cat_ids']);
@@ -77,9 +77,9 @@ class TailorClass extends Database
 
     private function saveSpecialties(int $tailorId, array $catIds): void
     {
-        $this->execute('DELETE FROM tailor_specialties WHERE tailor_id = ?', 'i', [$tailorId]);
+        $this->execute('DELETE FROM cy_tailor_specialties WHERE tailor_id = ?', 'i', [$tailorId]);
         foreach ($catIds as $catId) {
-            $this->execute('INSERT INTO tailor_specialties (tailor_id, cat_id) VALUES (?, ?)', 'ii', [$tailorId, $catId]);
+            $this->execute('INSERT INTO cy_tailor_specialties (tailor_id, cat_id) VALUES (?, ?)', 'ii', [$tailorId, $catId]);
         }
     }
 
@@ -87,7 +87,7 @@ class TailorClass extends Database
     public function delete(int $tailorId): bool
     {
         return $this->execute(
-            'DELETE FROM tailors WHERE tailor_id = ? AND NOT EXISTS (SELECT 1 FROM custom_requests WHERE tailor_id = ?)',
+            'DELETE FROM cy_tailors WHERE tailor_id = ? AND NOT EXISTS (SELECT 1 FROM cy_custom_requests WHERE tailor_id = ?)',
             'ii', [$tailorId, $tailorId]
         ) > 0;
     }
@@ -96,7 +96,7 @@ class TailorClass extends Database
     public function assign(int $requestId, ?int $tailorId): bool
     {
         return $this->execute(
-            "UPDATE custom_requests SET tailor_id = ?, assigned_at = IF(? IS NULL, NULL, NOW())
+            "UPDATE cy_custom_requests SET tailor_id = ?, assigned_at = IF(? IS NULL, NULL, NOW())
               WHERE request_id = ? AND status NOT IN ('declined', 'cancelled')",
             'iii', [$tailorId, $tailorId, $requestId]
         ) > 0;

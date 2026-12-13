@@ -6,7 +6,7 @@
 -- specialises in, and which tailor is making each custom order.
 -- ============================================================
 
-CREATE TABLE tailors (
+CREATE TABLE cy_tailors (
     tailor_id     INT AUTO_INCREMENT PRIMARY KEY,
     tailor_name   VARCHAR(100) NOT NULL,
     tailor_phone  VARCHAR(20) NOT NULL,
@@ -16,15 +16,15 @@ CREATE TABLE tailors (
 ) ENGINE=InnoDB;
 
 -- Which clothing categories a tailor specialises in (none = general tailor).
-CREATE TABLE tailor_specialties (
+CREATE TABLE cy_tailor_specialties (
     tailor_id  INT NOT NULL,
     cat_id     INT NOT NULL,
     PRIMARY KEY (tailor_id, cat_id),
-    CONSTRAINT fk_specialty_tailor   FOREIGN KEY (tailor_id) REFERENCES tailors(tailor_id) ON DELETE CASCADE,
-    CONSTRAINT fk_specialty_category FOREIGN KEY (cat_id) REFERENCES categories(cat_id) ON DELETE CASCADE
+    CONSTRAINT fk_specialty_tailor   FOREIGN KEY (tailor_id) REFERENCES cy_tailors(tailor_id) ON DELETE CASCADE,
+    CONSTRAINT fk_specialty_category FOREIGN KEY (cat_id) REFERENCES cy_categories(cat_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-ALTER TABLE custom_requests
+ALTER TABLE cy_custom_requests
     ADD COLUMN tailor_id INT NULL AFTER order_id,
     ADD COLUMN assigned_at DATETIME NULL AFTER tailor_id,
-    ADD CONSTRAINT fk_custom_tailor FOREIGN KEY (tailor_id) REFERENCES tailors(tailor_id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_custom_tailor FOREIGN KEY (tailor_id) REFERENCES cy_tailors(tailor_id) ON DELETE SET NULL;

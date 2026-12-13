@@ -1,13 +1,24 @@
 <?php
 require_once __DIR__ . '/../core/core.php';
+require_once APP_ROOT . '/controllers/PaystackController.php';
+$paystack = PaystackController::enabled();
 require_once APP_ROOT . '/controllers/CartController.php';
 require_once APP_ROOT . '/controllers/CustomerController.php';
 require_once APP_ROOT . '/controllers/CustomOrderController.php';
 
-require_customer();
+// Guests can check out too. Only paying for a custom order quote needs an account.
+stop_admin_checkout();
 
 // ?custom=N: pay for a quoted custom order on its own (from My Account > Custom Orders).
 $customId = int_param($_GET, 'custom');
+if ($customId > 0) {
+    require_customer();
+}
+$isGuest = !is_logged_in();
+if ($isGuest) {
+    // "Log in" from this page comes straight back here (see after_auth_url()).
+    $_SESSION['after_login'] = (string) ($_SERVER['REQUEST_URI'] ?? '');
+}
 $customRequest = null;
 if ($customId > 0) {
     $customRequest = (new CustomOrderController())->getQuotedRequest($customId, (int) current_customer_id());
@@ -17,7 +28,7 @@ if ($customId > 0) {
     }
     $items = CustomOrderController::checkoutItems($customRequest);
 } else {
-    $items = (new CartController())->getCartItems(current_customer_id(), get_ip());
+    $items = (new CartController())->getCartItems(current_customer_id(), shopper_key());
     if (!$items) {
         flash('info', 'Your shopping bag is empty.');
         redirect('views/all_products.php');
@@ -40,13 +51,14 @@ if ($bag['stock_problem']) {
     flash('error', 'Some pieces in your bag have sold out. Remove them or lower the quantity, then check out.');
     redirect('views/all_products.php?cart=open');
 }
-$deliveryFee = CartController::deliveryFee($bag['items_subtotal']);
 
 // Pre-fill from the customer's profile when logged in, or from the last attempt.
 $me = is_logged_in() ? (new CustomerController())->getCustomer((int) current_customer_id()) : null;
 $val = [
     'name'          => old('name', $me['customer_name'] ?? ''),
     'phone'         => old('phone', $me['customer_contact'] ?? ''),
+    'email'         => old('email'),
+    'fulfilment'    => old('fulfilment', 'delivery') === 'pickup' ? 'pickup' : 'delivery',
     'region'        => old('region', $me['customer_city'] ?? ''),
     'address'       => old('address', $me['customer_address'] ?? ''),
     'notes'         => old('notes'),
@@ -54,6 +66,13 @@ $val = [
     'momo_provider' => old('momo_provider', 'MTN MoMo'),
     'momo_number'   => old('momo_number'),
 ];
+
+// Delivery is priced by area. Free over the free-delivery amount, whatever the area.
+$zones = StoreListsController::zones();
+$freeDelivery = CartController::isFreeDelivery($bag['items_subtotal']);
+$isPickup = $val['fulfilment'] === 'pickup';
+$deliveryFee = $isPickup ? 0.0 : CartController::deliveryFee($bag['items_subtotal'], StoreListsController::zone($val['region']));
+$grandTotal = $bag['subtotal'] + (float) $deliveryFee;
 
 $pageTitle = 'Checkout | Coloured Yarns and More';
 $bodyClass = 'checkout-active';
@@ -66,7 +85,7 @@ require __DIR__ . '/layout/header.php';
         <a href="<?= url('views/account/my_account.php?tab=custom') ?>" class="checkout-back-link">
           <i class="ri-arrow-left-line"></i> My Custom Orders
         </a>
-      <?php elseif ($boxId > 0): ?>
+      <?php elseif ($boxId > 0 && !$isGuest): ?>
         <a href="<?= url('views/account/my_account.php?tab=gifts') ?>" class="checkout-back-link">
           <i class="ri-arrow-left-line"></i> My Gift Boxes
         </a>
@@ -77,6 +96,12 @@ require __DIR__ . '/layout/header.php';
       <?php endif; ?>
 
       <h1 class="co-title">Checkout</h1>
+
+      <?php if ($isGuest): ?>
+        <p class="co-guest-note">
+          Checking out as a guest. <a href="<?= url('views/login.php') ?>">Log in</a> to use your saved details and see this order in your account.
+        </p>
+      <?php endif; ?>
 
       <!-- Delivery first; payment opens once the delivery details are in (see main.js). Without JavaScript both show. -->
       <form id="checkoutForm" class="checkout-body co-accordion" action="<?= url('actions/checkout_action.php') ?>" method="POST" novalidate>
@@ -95,7 +120,16 @@ require __DIR__ . '/layout/header.php';
           <div class="co-done-summary" id="coDeliverySummary" hidden></div>
 
           <div class="co-section-body">
-            <p class="checkout-step-subtitle">Shipping address (Ghana only)</p>
+            <div class="co-fulfil" role="radiogroup" aria-label="How would you like to get your order?">
+              <label class="co-fulfil-opt">
+                <input type="radio" name="fulfilment" value="delivery"<?= $isPickup ? '' : ' checked' ?> />
+                <span class="co-fulfil-card"><i class="ri-truck-line" aria-hidden="true"></i><span><strong>Delivery</strong><small>To your door, in Ghana</small></span></span>
+              </label>
+              <label class="co-fulfil-opt">
+                <input type="radio" name="fulfilment" value="pickup"<?= $isPickup ? ' checked' : '' ?> />
+                <span class="co-fulfil-card"><i class="ri-store-2-line" aria-hidden="true"></i><span><strong>Store pickup</strong><small>Free, from our shop</small></span></span>
+              </label>
+            </div>
 
             <div class="checkout-form-group">
               <label for="checkoutName">Full Name *</label>
@@ -109,14 +143,35 @@ require __DIR__ . '/layout/header.php';
               <small class="field-error" data-for="checkoutPhone"></small>
             </div>
 
+            <?php if ($isGuest): ?>
+              <div class="checkout-form-group">
+                <label for="checkoutEmail">Email *</label>
+                <input type="email" id="checkoutEmail" name="email" required maxlength="100" autocomplete="email" placeholder="For your receipt and order updates" value="<?= e($val['email']) ?>" />
+                <small class="field-error" data-for="checkoutEmail"></small>
+              </div>
+            <?php endif; ?>
+
+            <div class="co-pickup-info" id="coPickupInfo"<?= $isPickup ? '' : ' hidden' ?>>
+              <p class="co-pickup-place"><i class="ri-map-pin-line" aria-hidden="true"></i> <?= e(SHOP_LOCATION) ?></p>
+              <p><?= e(SHOP_HOURS) ?></p>
+              <p>We'll email you when your order is ready. Please bring your order number when you come.</p>
+              <a href="<?= e(SHOP_MAP_URL) ?>" target="_blank" rel="noopener">Get directions <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            </div>
+
+            <div id="coShipFields"<?= $isPickup ? ' hidden' : '' ?>>
             <div class="checkout-form-group">
-              <label for="checkoutRegion">Region / City *</label>
-              <select id="checkoutRegion" name="region" required>
-                <option value="" disabled<?= $val['region'] === '' ? ' selected' : '' ?>>Select location</option>
-                <?php foreach (DELIVERY_REGIONS as $key => $label): ?>
-                  <option value="<?= e($key) ?>"<?= $val['region'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+              <label for="checkoutRegion">Delivery location *</label>
+              <select id="checkoutRegion" name="region" required data-free="<?= $freeDelivery ? '1' : '0' ?>"
+                      data-subtotal="<?= e(number_format($bag['subtotal'], 2, '.', '')) ?>" data-currency="<?= e(CURRENCY_SYMBOL) ?>">
+                <option value="" disabled<?= StoreListsController::zone($val['region']) === null ? ' selected' : '' ?>>Select your location</option>
+                <?php foreach ($zones as $z): ?>
+                  <option value="<?= e($z['zone_name']) ?>" data-fee="<?= e(number_format((float) $z['fee'], 2, '.', '')) ?>" data-areas="<?= e($z['zone_areas']) ?>"<?= $val['region'] === $z['zone_name'] ? ' selected' : '' ?>>
+                    <?= e($z['zone_name']) ?> &middot; <?= $freeDelivery || (float) $z['fee'] <= 0 ? 'Free' : money($z['fee']) ?>
+                  </option>
                 <?php endforeach; ?>
               </select>
+              <?php $zoneHint = 'Delivered from our shop in Adjiringanor, Legon. Not on the list? Message us on WhatsApp ' . SHOP_PHONE . '.'; ?>
+              <small class="checkout-zone-areas" id="checkoutZoneAreas" data-default="<?= e($zoneHint) ?>"><?= e((StoreListsController::zone($val['region'])['zone_areas'] ?? '') ?: $zoneHint) ?></small>
               <small class="field-error" data-for="checkoutRegion"></small>
             </div>
 
@@ -129,6 +184,7 @@ require __DIR__ . '/layout/header.php';
             <div class="checkout-form-group">
               <label for="checkoutNotes">Rider Instructions (Optional)</label>
               <textarea id="checkoutNotes" name="notes" maxlength="255" rows="2" placeholder="e.g. Leave with security guard, call before coming, etc."><?= e($val['notes']) ?></textarea>
+            </div>
             </div>
 
             <div class="checkout-actions co-js-only">
@@ -156,6 +212,16 @@ require __DIR__ . '/layout/header.php';
               </div>
             </div>
 
+            <?php if ($paystack): ?>
+              <!-- Paystack: the customer enters their MoMo number or card on Paystack's own page. -->
+              <div class="payment-form-panel<?= $val['payment'] === 'momo' ? ' active' : '' ?>" id="payPanelMomo">
+                <p class="payment-instructions-text">MTN Mobile Money, Telecel Cash or AT Money. You'll enter your number on the next page and approve the payment on your phone.</p>
+              </div>
+              <div class="payment-form-panel<?= $val['payment'] === 'card' ? ' active' : '' ?>" id="payPanelCard">
+                <p class="payment-instructions-text">Visa or Mastercard. You'll enter your card on the next page; card details never touch this site.</p>
+              </div>
+              <p class="co-paystack-note"><i class="ri-shield-check-line"></i> Secure payment by <strong>Paystack</strong><?= PaystackController::testMode() ? ' <span class="co-test-badge">Test mode: no real money is taken</span>' : '' ?></p>
+            <?php else: ?>
             <div class="payment-form-panel<?= $val['payment'] === 'momo' ? ' active' : '' ?>" id="payPanelMomo">
               <p class="payment-instructions-text">We support local payments via MTN Mobile Money, Telecel Cash, and AT Money.</p>
 
@@ -186,9 +252,11 @@ require __DIR__ . '/layout/header.php';
                 <span>Card details are never entered or stored on this site. Your order is saved as pending and our team will send you a secure card payment link.</span>
               </div>
             </div>
+            <?php endif; ?>
 
             <div class="checkout-actions">
-              <button type="submit" class="btn btn-primary" id="checkoutSubmitBtn" style="width: 100%;">Confirm Order &middot; <?= money($bag['subtotal'] + $deliveryFee) ?></button>
+              <button type="submit" class="btn btn-primary" id="checkoutSubmitBtn" style="width: 100%;"><?= $paystack ? 'Pay securely' : 'Confirm Order' ?> &middot; <span data-checkout-total><?= money($grandTotal) ?></span></button>
+              <p class="legal-note">By placing your order you agree to our <a href="<?= url('views/terms.php') ?>" target="_blank">Terms &amp; Conditions</a> and <a href="<?= url('views/returns.php') ?>" target="_blank">Delivery &amp; Returns</a>.</p>
             </div>
           </div>
         </section>
@@ -255,12 +323,12 @@ require __DIR__ . '/layout/header.php';
           </div>
         <?php endif; ?>
         <div class="checkout-summary-item">
-          <span>Delivery</span>
-          <span><?= $deliveryFee > 0 ? money($deliveryFee) : 'FREE' ?></span>
+          <span data-checkout-delivery-label><?= $isPickup ? 'Store pickup' : 'Delivery' ?></span>
+          <span data-checkout-delivery><?= $deliveryFee === null ? 'Choose your location' : ($deliveryFee > 0 ? money($deliveryFee) : 'FREE') ?></span>
         </div>
         <div class="checkout-summary-item total">
           <span>Total Due</span>
-          <span><?= money($bag['subtotal'] + $deliveryFee) ?></span>
+          <span data-checkout-total><?= money($grandTotal) ?></span>
         </div>
       </div>
     </aside>

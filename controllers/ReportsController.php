@@ -132,11 +132,6 @@ class ReportsController
             ],
             'chart'    => DashboardController::chart($series),
             'category' => self::withShare($this->model->byCategory($from, $to)),
-            'kind'     => self::withShare($this->model->byKind($from, $to)),
-            'payment'  => self::withShare(array_map(function ($r) {
-                $r['name'] = ['momo' => 'Mobile Money', 'card' => 'Card'][$r['name']] ?? ucfirst($r['name']);
-                return $r;
-            }, $this->model->byPayment($from, $to))),
             'region'   => self::withShare($this->model->byRegion($from, $to)),
             'status'   => $this->model->statusCounts($from, $to),
             'products' => $this->model->products($from, $to, 10),

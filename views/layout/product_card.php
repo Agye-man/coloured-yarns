@@ -43,7 +43,8 @@ $badge = trim((string) $product['product_badge']);
           <input type="hidden" name="color_id" value="<?= (int) $firstColor ?>" />
           <input type="hidden" name="qty" value="1" />
           <?php foreach ($product['sizes'] as $size): ?>
-            <button type="submit" name="size" value="<?= e($size) ?>" class="size-btn quick-add-size-btn"><?= e($size) ?></button>
+            <?php $sizeOut = isset($product['size_stock']) && (int) ($product['size_stock'][$size] ?? 0) <= 0; ?>
+            <button type="submit" name="size" value="<?= e($size) ?>" class="size-btn quick-add-size-btn"<?= $sizeOut ? ' disabled title="Sold out in ' . e($size) . '"' : '' ?>><?= e($size) ?></button>
           <?php endforeach; ?>
         </form>
     </div>

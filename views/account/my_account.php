@@ -15,9 +15,16 @@ $orders = $orderCtrl->getCustomerOrders((int) $me['customer_id']);
 [$firstName, $lastName] = CustomerController::splitName($me['customer_name']);
 $tab = in_array($_GET['tab'] ?? '', ['orders', 'gifts', 'custom'], true) ? $_GET['tab'] : 'profile';
 
+// Password / delete account: a problem from the last try shows under the field it belongs to.
+$securityError = $_SESSION['security_error'] ?? null;
+unset($_SESSION['security_error']);
+$secMsg = fn (string $field) => ($securityError !== null && $securityError['field'] === $field) ? $securityError['message'] : '';
+$googleAccount = CustomerController::confirmsWithEmail($me);
+$secBad = fn (string $field) => $secMsg($field) !== '' ? ' has-error" aria-invalid="true' : '';
+
 // My gift boxes: ones still in the bag (not paid yet) and ones already ordered.
 $unpaidBoxes = $tab === 'gifts'
-    ? array_values(CartController::summarize((new CartController())->getCartItems((int) $me['customer_id'], get_ip()))['boxes'])
+    ? array_values(CartController::summarize((new CartController())->getCartItems((int) $me['customer_id'], shopper_key()))['boxes'])
     : [];
 $orderedBoxes = $tab === 'gifts' ? $orderCtrl->getCustomerGiftBoxes((int) $me['customer_id']) : [];
 
@@ -134,11 +141,11 @@ $tabs = [
                 <h2 class="acc-card-title">Delivery address</h2>
                 <p class="acc-hint acc-card-lead">We fill this in at checkout for you.</p>
                 <div>
-                  <label class="profile-input-label" for="profileRegion">Region</label>
+                  <label class="profile-input-label" for="profileRegion">Delivery location</label>
                   <select id="profileRegion" name="region" class="minimal-profile-input-select">
-                    <option value="">Select region</option>
-                    <?php foreach (DELIVERY_REGIONS as $key => $label): ?>
-                      <option value="<?= e($key) ?>"<?= $me['customer_city'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+                    <option value="">Select your location</option>
+                    <?php foreach (StoreListsController::zones() as $z): ?>
+                      <option value="<?= e($z['zone_name']) ?>"<?= $me['customer_city'] === $z['zone_name'] ? ' selected' : '' ?>><?= e($z['zone_name']) ?></option>
                     <?php endforeach; ?>
                   </select>
                 </div>
@@ -152,6 +159,66 @@ $tabs = [
               <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
           </form>
+
+          <div class="acc-grid acc-security" id="security">
+            <section class="acc-card">
+              <h2 class="acc-card-title">Password</h2>
+              <form id="passwordForm" class="acc-sec-form" action="<?= url('actions/account_security_action.php') ?>" method="POST" novalidate>
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="password" />
+                <div>
+                  <label class="profile-input-label" for="currentPassword">Current password</label>
+                  <input type="password" id="currentPassword" name="current_password" class="minimal-profile-input<?= $secBad('currentPassword') ?>" required autocomplete="current-password" />
+                  <small class="field-error" data-for="currentPassword"><?= e($secMsg('currentPassword') ?: $secMsg('')) ?></small>
+                </div>
+                <div class="minimal-row-split">
+                  <div>
+                    <label class="profile-input-label" for="newPassword">New password</label>
+                    <input type="password" id="newPassword" name="new_password" class="minimal-profile-input<?= $secBad('newPassword') ?>" required autocomplete="new-password" />
+                    <small class="field-error" data-for="newPassword"><?= e($secMsg('newPassword')) ?></small>
+                  </div>
+                  <div>
+                    <label class="profile-input-label" for="confirmNewPassword">Confirm new password</label>
+                    <input type="password" id="confirmNewPassword" name="confirm_password" class="minimal-profile-input<?= $secBad('confirmNewPassword') ?>" required autocomplete="new-password" />
+                    <small class="field-error" data-for="confirmNewPassword"><?= e($secMsg('confirmNewPassword')) ?></small>
+                  </div>
+                </div>
+                <p class="acc-hint">At least 8 characters, including a number.</p>
+                <button type="submit" class="btn btn-primary acc-sec-btn">Change password</button>
+              </form>
+              <form class="acc-forgot inline-form" action="<?= url('actions/account_security_action.php') ?>" method="POST">
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="reset" />
+                <?php if ($googleAccount): ?>
+                  <span>You sign in with Google, so you have no password here yet.</span>
+                <?php else: ?>
+                  <span>Forgot your current password?</span>
+                <?php endif; ?>
+                <button type="submit" class="acc-link-btn">Email me a link to set a new one</button>
+              </form>
+            </section>
+
+            <section class="acc-card acc-delete" id="delete">
+              <h2 class="acc-card-title">Delete account</h2>
+              <p class="acc-delete-text">This removes your profile, bag, wishlist and any custom order requests. It can't be undone.
+                Your past orders stay on our records for receipts and refunds, but are no longer linked to you.</p>
+              <form id="deleteAccountForm" class="acc-sec-form" data-confirm-after="Delete your account for good? This can't be undone." action="<?= url('actions/account_security_action.php') ?>" method="POST" novalidate>
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="delete" />
+                <div>
+                  <?php if ($googleAccount): ?>
+                    <label class="profile-input-label" for="confirmDelete">Type your email to confirm</label>
+                    <input type="email" id="confirmDelete" name="confirm_delete" class="minimal-profile-input<?= $secBad('confirmDelete') ?>" required autocomplete="off" placeholder="<?= e($me['customer_email']) ?>" />
+                  <?php else: ?>
+                    <label class="profile-input-label" for="confirmDelete">Enter your password to confirm</label>
+                    <input type="password" id="confirmDelete" name="confirm_delete" class="minimal-profile-input<?= $secBad('confirmDelete') ?>" required autocomplete="current-password" />
+                  <?php endif; ?>
+                  <small class="field-error" data-for="confirmDelete"><?= e($secMsg('confirmDelete')) ?></small>
+                </div>
+                <button type="submit" class="btn acc-delete-btn">Delete my account</button>
+              </form>
+            </section>
+          </div>
         <?php elseif ($tab === 'gifts'): ?>
           <section class="acc-card mgb">
             <div class="mgb-head">
@@ -229,7 +296,7 @@ $tabs = [
             <div class="profile-section-divider"></div>
 
             <?php if (!$customRequests): ?>
-              <p class="mgb-empty">No custom orders yet. Open any piece in the shop and choose &ldquo;Customise this piece&rdquo; to ask for another fabric, colour or size.</p>
+              <p class="mgb-empty">No custom orders yet. Open any piece in the shop and choose &ldquo;Customise this piece&rdquo; to ask for another colour or size.</p>
             <?php endif; ?>
 
             <?php foreach (['Open' => $openCustom, 'Past' => $pastCustom] as $groupName => $group): ?>
@@ -244,7 +311,7 @@ $tabs = [
                     <div class="mgb-title-row">
                       <span class="mgb-name"><?= e($r['product_title']) ?><?= (int) $r['qty'] > 1 ? ' &times; ' . (int) $r['qty'] : '' ?></span>
                       <?php if ($r['status'] === 'ordered' && $r['order_status'] !== null): ?>
-                        <span class="mgb-badge" style="<?= $statusStyles[$r['order_status']] ?? '' ?>"><?= e($r['order_status']) ?></span>
+                        <span class="mgb-badge" style="<?= $statusStyles[$r['order_status']] ?? '' ?>"><?= e(CustomOrderController::currentStatus($r, false)[0]) ?></span>
                       <?php else: ?>
                         <span class="mgb-badge cr-badge-<?= e($r['status']) ?>"><?= e(CustomOrderController::statusLabel($r['status'])) ?></span>
                       <?php endif; ?>
@@ -309,7 +376,7 @@ $tabs = [
                       <span class="acc-order-ref"><?= e($order['order_ref']) ?></span>
                       <span class="acc-order-date"><?= e(date('M j, Y', strtotime($order['order_date']))) ?></span>
                       <span class="acc-order-total"><?= money($order['total']) ?></span>
-                      <span class="acc-status" style="<?= $statusStyles[$order['order_status']] ?? '' ?>"><?= e($order['order_status']) ?></span>
+                      <span class="acc-status" style="<?= $statusStyles[$order['order_status']] ?? '' ?>"><?= e(is_pickup($order) ? (['confirmed' => 'ready for pickup', 'delivered' => 'collected'][$order['order_status']] ?? $order['order_status']) : $order['order_status']) ?></span>
                       <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
                     </a>
                   </li>

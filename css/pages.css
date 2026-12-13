@@ -1,0 +1,62 @@
+/* Simple text pages: About, Terms & Conditions, Privacy Policy, Delivery & Returns. */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap');
+
+.pg { padding: 0 0 80px; }
+
+.pg-body { font-size: 0.95rem; line-height: 1.75; color: #3f3c37; }
+.pg-body h2 {
+  margin: 38px 0 10px; font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500;
+  font-size: 1.6rem; line-height: 1.2; color: var(--text-dark);
+}
+.pg-body p { margin: 0 0 14px; }
+.pg-body ul { margin: 0 0 16px; padding-left: 20px; }
+.pg-body li { margin-bottom: 6px; }
+.pg-body a { color: var(--text-dark); text-decoration: underline; text-underline-offset: 3px; }
+.pg-body a:hover { color: var(--accent-terracotta); }
+.pg-body strong { color: var(--text-dark); font-weight: 600; }
+
+/* Short summary box at the top of a policy page. */
+.pg-summary { margin: 0 0 8px; padding: 20px 24px; background: var(--bg-secondary); }
+.pg-summary ul { margin: 0; }
+.pg-summary li:last-child { margin-bottom: 0; }
+
+/* Policy pages: sidebar on the left (other policies, "On this page", contact), text on the right.
+   The text column stops at a comfortable reading width; the sidebar takes the rest of the page. */
+.pg-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+.pg-main { max-width: 860px; }
+.pg-aside { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 34px; }
+.pg-aside-title {
+  display: block; margin-bottom: 12px;
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent-terracotta);
+}
+.pg-tabs, .pg-toc, .pg-help { display: flex; flex-direction: column; gap: 2px; }
+.pg-tabs a, .pg-toc a {
+  padding: 7px 0 7px 14px; border-left: 2px solid var(--border-color, #e5e0d8);
+  font-size: 0.88rem; color: var(--text-muted); text-decoration: none;
+}
+.pg-tabs a:hover, .pg-toc a:hover { color: var(--text-dark); }
+.pg-tabs a[aria-current="page"], .pg-toc a.is-current { color: var(--text-dark); font-weight: 600; border-left-color: var(--text-dark); }
+.pg-help { gap: 10px; padding-top: 24px; border-top: 1px solid var(--border-color, #e5e0d8); }
+.pg-help a { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--text-dark); text-decoration: none; word-break: break-all; }
+.pg-help a:hover { color: var(--accent-terracotta); }
+.pg-help i { color: var(--accent-terracotta); font-size: 1.05rem; }
+.pg-body h2 { scroll-margin-top: 110px; }
+
+/* About: the four short sections side by side, two to a row. */
+.pg-about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px clamp(40px, 6vw, 96px); padding: 10px 0 80px; border-top: 1px solid var(--border-light); }
+.pg-about h2 { margin-top: 30px; }
+
+@media (max-width: 900px) {
+  .pg-layout, .pg-about { grid-template-columns: 1fr; gap: 28px; }
+  .pg-about { gap: 0; padding-bottom: 56px; }
+  .pg-main { max-width: none; }
+  /* Phones and tablets: the sidebar becomes a row of tabs above the text. */
+  .pg-aside { position: static; gap: 0; }
+  .pg-toc, .pg-help, .pg-tabs .pg-aside-title { display: none; }
+  .pg-tabs { flex-direction: row; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color, #e5e0d8); }
+  .pg-tabs a { padding: 6px 0; border-left: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+  .pg-tabs a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+}
+@media (max-width: 640px) {
+  .pg { padding: 0 0 56px; }
+}

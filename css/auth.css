@@ -183,3 +183,37 @@
   .auth-shell { justify-content: flex-start; padding-top: 72px; }
   .auth-logo { font-size: 1.4rem; }
 }
+
+/* "Forgot password?" under the password box on the login page */
+.auth-forgot { align-self: flex-end; margin-top: -6px; font-size: 0.78rem; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.auth-forgot:hover { color: var(--text-dark); }
+
+/* Sign-up code screen */
+.code-boxes { display: flex; justify-content: space-between; gap: 8px; }
+.code-box {
+  width: 100%; min-width: 0; max-width: 48px; height: 58px;
+  border: 1px solid #cfcfcf; border-radius: 6px; background: #fff;
+  text-align: center; font-family: var(--font-body); font-size: 1.4rem; font-weight: 600; color: var(--text-dark);
+  caret-color: var(--text-dark); transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.code-box:focus { outline: none; border-color: var(--text-dark); box-shadow: 0 0 0 1px var(--text-dark); }
+.code-box.filled { border-color: #8a8a8a; }
+.code-boxes:has(.has-error) .code-box, #signupCode.has-error .code-box { border-color: var(--accent-terracotta); }
+.auth-verify-btn {
+  width: 100%; height: 50px; margin-top: 10px; border: 1px solid var(--text-dark); border-radius: 6px;
+  background: #fff; color: var(--text-dark); font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
+}
+.auth-verify-btn:hover:not(:disabled) { background: var(--text-dark); color: #fff; }
+.auth-verify-btn:disabled { border-color: #cfcfcf; color: #9a9a9a; cursor: default; }
+.auth-resend { margin: 26px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 0.84rem; color: var(--text-muted); }
+.auth-link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--text-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-link-btn:disabled { color: var(--text-muted); cursor: default; text-decoration: none; }
+.email-suggestion { color: var(--text-dark); }
+
+/* "Continue with Google" */
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border-color, #E2DED5); }
+.auth-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border: 1px solid #1A1A1A; background: #fff; color: #1A1A1A; font-family: var(--font-body); font-size: 0.92rem; font-weight: 600; text-decoration: none; transition: background-color var(--transition-fast); }
+.auth-google:hover { background: #F5F2EB; }
+.auth-google svg { width: 18px; height: 18px; }

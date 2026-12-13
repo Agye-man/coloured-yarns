@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/ProductController.php';
+require_once APP_ROOT . '/controllers/NotificationsController.php';
+require_once APP_ROOT . '/controllers/CollectionController.php';
 
 $productCtrl = new ProductController();
 $productId = int_param($_GET, 'id');
@@ -9,12 +11,25 @@ if ($product === null) {
     flash('error', 'That product could not be found.');
     redirect('views/all_products.php');
 }
-$related = $productCtrl->getRelatedProducts($product, 5);
+// Recommendations: bought together (from past orders), similar pieces, and what this shopper looked at before.
+$recentlyViewed = $productCtrl->getRecentlyViewed((int) $product['product_id'], 5);
+ProductController::rememberViewed((int) $product['product_id']);
+$boughtTogether = $productCtrl->getBoughtTogether((int) $product['product_id'], 5);
+$related = $productCtrl->getRelatedProducts($product, 5, array_column($boughtTogether, 'product_id'));
+$inCollections = (new CollectionController())->forProduct((int) $product['product_id']);
 
 $soldOut = (int) $product['product_stock'] <= 0;
-$images = array_values(array_unique(array_filter([$product['product_image'], $product['product_hover_image']])));
+$images = ProductController::allImages($product);
 $firstColor = $product['colors'][0] ?? null;
+// Stock is per size: start on the first size that is in stock.
+$sizeLeft = fn (string $s) => (int) ($product['size_stock'][$s] ?? 0);
 $firstSize = $product['sizes'][0] ?? '';
+foreach ($product['sizes'] as $s) {
+    if ($sizeLeft($s) > 0) {
+        $firstSize = $s;
+        break;
+    }
+}
 
 $pageTitle = $product['product_title'] . ' | Coloured Yarns and More';
 $activeNav = 'shop';
@@ -60,8 +75,48 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
         </div>
 
         <?php if ($soldOut): ?>
-          <p class="purchase-sold-out" role="status"><i class="ri-information-line" aria-hidden="true"></i>
-            This piece has sold out. Add it to your wishlist<?= (int) $product['allow_custom'] ? ', or ask us to make one for you' : '' ?>.</p>
+          <?php
+            $alertEmail = NotificationsController::waitingEmail((int) $product['product_id']);
+            $knownEmail = $_SESSION['customer_email'] ?? '';
+          ?>
+          <!-- Sold out: tap the bell to be emailed when it's back. Signed in = one tap; guests type their email first. -->
+          <div class="notify<?= $alertEmail ? ' is-done' : '' ?>" data-notify<?= $knownEmail !== '' ? ' data-notify-known' : '' ?>>
+            <form class="notify-form" action="<?= url('actions/stock_alert_action.php') ?>" method="POST" novalidate>
+              <?= csrf_field() ?>
+              <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
+              <button type="<?= $knownEmail !== '' ? 'submit' : 'button' ?>" class="notify-bell" data-notify-bell
+                      aria-label="<?= $alertEmail ? 'You will be emailed when it is back' : 'Notify me when it\'s back' ?>">
+                <span class="notify-wave"></span><span class="notify-wave"></span>
+                <i class="ri-notification-3-line notify-bell-off" aria-hidden="true"></i>
+                <i class="ri-notification-3-fill notify-bell-on" aria-hidden="true"></i>
+                <span class="notify-spinner" aria-hidden="true"></span>
+              </button>
+
+              <div class="notify-copy">
+                <!-- 1. Before -->
+                <div class="notify-step notify-step--ask">
+                  <strong class="notify-title">Sold out &middot; Notify me when it's back</strong>
+                  <span class="notify-sub">Tap the bell and we'll send you one email.</span>
+                </div>
+                <!-- 2. Guests: their email -->
+                <div class="notify-step notify-step--email">
+                  <strong class="notify-title">Where should we email you?</strong>
+                  <div class="notify-field">
+                    <input type="email" name="email" maxlength="150" placeholder="Your email address" autocomplete="email" aria-label="Your email address"
+                           value="<?= e($alertEmail ?? $knownEmail) ?>" />
+                    <button type="submit" class="notify-send" aria-label="Notify me"><i class="ri-arrow-right-line" aria-hidden="true"></i></button>
+                  </div>
+                  <small class="notify-error" role="alert"></small>
+                </div>
+                <!-- 3. Done -->
+                <div class="notify-step notify-step--done" role="status" aria-live="polite">
+                  <strong class="notify-title">We'll email you when it's back</strong>
+                  <span class="notify-sub">to <b data-notify-email><?= e($alertEmail ?? '') ?></b> &middot;
+                    <button type="button" class="notify-change" data-notify-change>Use a different email</button></span>
+                </div>
+              </div>
+            </form>
+          </div>
         <?php endif; ?>
         <form action="<?= url('actions/add_to_cart_action.php') ?>" method="POST" id="purchaseForm"<?= $soldOut ? ' class="is-sold-out"' : '' ?>>
           <?= csrf_field() ?>
@@ -86,20 +141,18 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
               <span class="size-guide-trigger" id="sizeGuideOpenBtn" style="margin-left: 15px; cursor: pointer; text-decoration: underline;">Size Guide</span>
             </div>
             <div class="purchase-sizes-row">
-              <?php foreach ($product['sizes'] as $i => $size): ?>
-                <label class="purchase-size-btn<?= $i === 0 ? ' active' : '' ?>">
-                  <input type="radio" name="size" value="<?= e($size) ?>" class="visually-hidden"<?= $i === 0 ? ' checked' : '' ?> />
-                  <?= e($size) ?>
+              <?php foreach ($product['sizes'] as $size): $left = $sizeLeft($size); $on = $size === $firstSize; ?>
+                <label class="purchase-size-btn<?= $on ? ' active' : '' ?><?= $left <= 0 ? ' is-soldout' : '' ?>" data-stock="<?= $left ?>"<?= $left <= 0 ? ' title="Sold out in ' . e($size) . '"' : '' ?>>
+                  <input type="radio" name="size" value="<?= e($size) ?>" class="visually-hidden"<?= $on ? ' checked' : '' ?><?= $left <= 0 ? ' disabled' : '' ?> />
+                  <?= e($size) ?><?php if ($left <= 0): ?><span class="visually-hidden"> (sold out)</span><?php endif; ?>
                 </label>
               <?php endforeach; ?>
             </div>
           </div>
 
+          <?php if (!$soldOut): ?>
           <div class="purchase-controls-row">
-            <?php if ($soldOut): ?>
-              <button type="button" class="btn-purchase-add-to-cart" disabled aria-disabled="true" style="background-color: var(--text-muted); cursor: not-allowed; width: 100%; text-align: center;">SOLD OUT</button>
-            <?php else: ?>
-              <div class="purchase-qty-selector" data-max="<?= (int) $product['product_stock'] ?>" data-price="<?= e($product['product_price']) ?>">
+              <div class="purchase-qty-selector" data-max="<?= $sizeLeft($firstSize) ?>" data-price="<?= e($product['product_price']) ?>">
                 <span class="purchase-qty-btn" id="purchaseQtyDec" role="button" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></span>
                 <span class="purchase-qty-val" id="purchaseQtyVal">1</span>
                 <span class="purchase-qty-btn" id="purchaseQtyInc" role="button" aria-label="Increase quantity"><i class="ri-add-line"></i></span>
@@ -108,9 +161,10 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
               <button type="submit" class="btn-purchase-add-to-cart" id="purchaseAddToCartBtn">
                 Add to Cart • <?= money($product['product_price']) ?>
               </button>
-            <?php endif; ?>
           </div>
+          <?php endif; ?>
         </form>
+
 
         <form action="<?= url('actions/wishlist_action.php') ?>" method="POST" class="js-wishlist-form">
           <?= csrf_field() ?>
@@ -126,14 +180,23 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
             <i class="ri-scissors-cut-line"></i>
             <span class="purchase-custom-text">
               <strong>Customise this piece</strong>
-              <small>Another fabric, colour or size<?= is_logged_in() ? '' : ' · sign in to request' ?></small>
+              <small><?= StoreListsController::productColours((int) $product['product_id']) ? 'Another colour or size' : 'Another size or your measurements' ?><?= is_logged_in() ? '' : ' · sign in to request' ?></small>
             </span>
             <i class="ri-arrow-right-s-line"></i>
           </a>
         <?php endif; ?>
 
-        <?php if (!$soldOut && (int) $product['product_stock'] < LOW_STOCK_LIMIT): ?>
-          <p style="font-size: 0.8rem; color: var(--accent-terracotta); margin: 0;">Only <?= (int) $product['product_stock'] ?> left in stock.</p>
+        <?php if ($inCollections): ?>
+          <p class="purchase-collections">
+            <i class="ri-stack-line" aria-hidden="true"></i>
+            <span>From the
+              <?php foreach ($inCollections as $n => $col): ?><?= $n > 0 ? ($n === count($inCollections) - 1 ? ' and ' : ', ') : '' ?><a href="<?= e(CollectionController::url($col['slug'])) ?>"><?= e($col['name']) ?></a><?php endforeach; ?>
+              <?= count($inCollections) === 1 ? 'collection' : 'collections' ?></span>
+          </p>
+        <?php endif; ?>
+
+        <?php if (!$soldOut): $firstLeft = $sizeLeft($firstSize); ?>
+          <p id="sizeStockNote" data-low="<?= (int) LOW_STOCK_LIMIT ?>" style="font-size: 0.8rem; color: var(--accent-terracotta); margin: 0;"<?= $firstLeft >= LOW_STOCK_LIMIT ? ' hidden' : '' ?>>Only <?= $firstLeft ?> left in size <?= e($firstSize) ?>.</p>
         <?php endif; ?>
 
         <div class="purchase-accordion-wrapper" style="margin-top: 10px;">
@@ -163,47 +226,30 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
               <i class="ri-arrow-up-s-line"></i>
             </div>
             <div class="purchase-accordion-body">
-              <p>Free local delivery within Ghana on orders over <?= money(FREE_DELIVERY_THRESHOLD) ?>. Local dispatch takes 1-2 business days for Accra, and 2-4 business days for other regions. Returns accepted within 14 days of delivery on unworn products with tags attached.</p>
+              <p><?= delivery_blurb() ?> Local dispatch takes 1-2 business days for Accra, and 2-4 business days for other regions. Unworn pieces with tags can be returned within 7 days for a refund. <a href="<?= url('views/returns.php') ?>">Delivery &amp; returns</a></p>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <?php if ($related): ?>
-      <div class="related-products-section">
-        <h3 class="related-products-title">YOU MAY ALSO LIKE</h3>
+    <?php
+    $strips = [
+        ['Customers also bought', $boughtTogether, 'bought'],
+        ['You may also like', $related, 'related'],
+        ['Recently viewed', $recentlyViewed, 'recent'],
+    ];
+    foreach ($strips as [$stripTitle, $stripProducts, $stripKey]):
+        if (!$stripProducts) continue; ?>
+      <section class="related-products-section" data-recs="<?= $stripKey ?>" aria-label="<?= e($stripTitle) ?>">
+        <h3 class="related-products-title"><?= e($stripTitle) ?></h3>
         <div class="related-products-grid">
-          <?php foreach ($related as $rp): ?>
-            <?php $rpSoldOut = (int) $rp['product_stock'] <= 0; ?>
-            <a class="product-card<?= $rpSoldOut ? ' is-sold-out' : '' ?>" href="<?= url('views/single_product.php?id=' . (int) $rp['product_id']) ?>">
-              <div class="product-img-wrapper" style="background-color: #EBEBEB; aspect-ratio: 3/4; position: relative;">
-                <img class="product-img main-img" src="<?= e(product_img($rp['product_image'])) ?>" alt="<?= e($rp['product_title']) ?>" />
-                <img class="product-img hover-img" src="<?= e(product_img($rp['product_hover_image'] ?: $rp['product_image'])) ?>" alt="<?= e($rp['product_title']) ?> detail" />
-                <?php if ($rpSoldOut): ?><span class="sold-out-veil" aria-hidden="true"><span>Sold out</span></span><?php endif; ?>
-              </div>
-              <div class="product-info" style="padding-top: 15px; text-align: left;">
-                <span class="product-title" style="font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;"><?= e($rp['product_title']) ?></span>
-                <div class="product-price-row" style="margin-top: 4px; font-size: 0.75rem; font-weight: 500; color: var(--text-muted);">
-                  <?php if ($rp['product_old_price'] !== null): ?>
-                    <span class="price-sale"><?= money($rp['product_price']) ?></span>
-                    <span class="price-old" style="text-decoration: line-through; color: var(--text-light); font-size: 0.85rem; margin-left: 8px;"><?= money($rp['product_old_price']) ?></span>
-                  <?php else: ?>
-                    <span class="price-regular"><?= money($rp['product_price']) ?></span>
-                  <?php endif; ?>
-                  <?php if ($rpSoldOut): ?><span class="price-sold-out">Sold out</span><?php endif; ?>
-                </div>
-                <div class="rp-swatches">
-                  <?php foreach ($rp['colors'] as $i => $c): ?>
-                    <span class="rp-swatch<?= $i === 0 ? ' active' : '' ?>" style="background-color: <?= e($c['color_hex']) ?>;" title="<?= e($c['color_name']) ?>"></span>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-            </a>
+          <?php foreach ($stripProducts as $rp): ?>
+            <?php require __DIR__ . '/layout/mini_card.php'; ?>
           <?php endforeach; ?>
         </div>
-      </div>
-    <?php endif; ?>
+      </section>
+    <?php endforeach; ?>
   </div>
 </div>
 

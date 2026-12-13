@@ -19,7 +19,7 @@ require __DIR__ . '/layout/header.php';
     <a href="<?= url('index.php') ?>" class="auth-logo">COLOURED YARNS</a>
 
     <h1 class="auth-title">Sign Up</h1>
-    <p class="auth-subtitle">One account for your orders, wishlist and delivery details. Just a little easier.</p>
+    <p class="auth-subtitle">One account for your orders, wishlist and delivery details. We'll email you a code to confirm it's you.</p>
 
     <form id="registerForm" class="auth-form" action="<?= url('actions/register_action.php') ?>" method="POST" novalidate>
       <?= csrf_field() ?>
@@ -86,8 +86,11 @@ require __DIR__ . '/layout/header.php';
         <small class="field-error" data-for="registerConfirmPassword"></small>
       </div>
 
-      <button type="submit" class="auth-submit">Create Account</button>
+      <button type="submit" class="auth-submit">Continue</button>
+      <p class="legal-note">By creating an account you agree to our <a href="<?= url('views/terms.php') ?>">Terms &amp; Conditions</a> and <a href="<?= url('views/privacy.php') ?>">Privacy Policy</a>.</p>
     </form>
+
+    <?php require __DIR__ . '/layout/google_button.php'; ?>
 
     <p class="auth-switch">Already have an account? <a href="<?= url('views/login.php') ?>">Log in</a></p>
   </div>

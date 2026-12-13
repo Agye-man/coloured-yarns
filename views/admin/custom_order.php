@@ -11,7 +11,6 @@ if ($r === null) {
     redirect('views/admin/custom_orders.php');
 }
 $open = in_array($r['status'], ['requested', 'quoted'], true);
-$statusNames = ['requested' => 'New', 'quoted' => 'Quoted', 'ordered' => 'Ordered', 'declined' => 'Declined', 'cancelled' => 'Cancelled by customer'];
 
 // WhatsApp link to talk the request through with the customer.
 $waNumber = preg_replace('/\D+/', '', (string) $r['customer_contact']);
@@ -37,6 +36,36 @@ if ($r['tailor_id'] !== null) {
     $tailorWa = 'https://wa.me/' . TailorController::waNumber($r['tailor_phone']) . '?text=' . rawurlencode(implode("\n", $job));
 }
 
+// Once the customer has paid the quote it is a normal order: show its progress here with the
+// same next-step buttons as the order page, so the job can be followed to delivery from one place.
+$order = null;
+if ($r['status'] === 'ordered' && $r['order_id'] !== null) {
+    require_once APP_ROOT . '/controllers/OrderController.php';
+    require_once APP_ROOT . '/controllers/PaystackController.php';
+    $order = (new OrderController())->getOrderById((int) $r['order_id']);
+    $order = $order !== null ? (new PaystackController())->refundCheck($order) : null;
+}
+if ($order !== null) {
+    $oStatus = $order['order_status'];
+    $oPaid = ($order['payment_status'] ?? '') === 'paid';
+    $oPickup = is_pickup($order);
+    $oNext = OrderController::nextStatuses($order);
+    $oMoveOn = array_values(array_filter($oNext, fn ($st) => $st !== 'cancelled'));
+    $oSteps = $oPickup
+        ? ['pending' => 'Paid', 'confirmed' => 'Ready for pickup', 'delivered' => 'Collected']
+        : ['pending' => 'Paid', 'confirmed' => 'Made & packed', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered'];
+    $oStepIndex = array_search($oStatus, array_keys($oSteps), true);
+    $oButtons = [
+        'confirmed'  => ['Mark as made & packed', 'The tailor has finished it and it is packed. The customer is emailed.'],
+        'dispatched' => ['Mark as dispatched', 'Handed to the rider. The customer is emailed.'],
+        'delivered'  => ['Mark as delivered', 'The customer has it.'],
+    ];
+    if ($oPickup) {
+        $oButtons['confirmed'] = ['Ready for pickup', 'Made and packed. The customer is emailed to come and collect it.'];
+        $oButtons['delivered'] = ['Mark as collected', 'The customer picked it up from the shop.'];
+    }
+}
+
 $adminActions = '<a class="btn btn-secondary btn-sm" href="' . url('views/admin/custom_orders.php') . '"><i class="ri-arrow-left-line"></i> Back to Custom Orders</a>';
 $adminTitle = 'Custom Order #' . $r['request_id'];
 $adminTab = 'custom';
@@ -44,8 +73,62 @@ require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
   <div class="admin-panel-header">
-    <h3><span class="visually-hidden">Custom Order #<?= (int) $r['request_id'] ?></span> <span class="badge-status custom-<?= e($r['status']) ?>"><?= e($statusNames[$r['status']] ?? $r['status']) ?></span></h3>
+    <h3><span class="visually-hidden">Custom Order #<?= (int) $r['request_id'] ?></span> <?php [$nowLabel, $nowClass] = CustomOrderController::currentStatus($r, true); ?><span class="badge-status <?= e($nowClass) ?>"><?= e($nowLabel) ?></span></h3>
   </div>
+
+  <?php if ($order !== null): ?>
+    <section class="admin-card co-progress">
+      <div class="co-progress-head">
+        <h4>Order <a href="<?= url('views/admin/order.php?id=' . (int) $order['order_id']) ?>">#<?= e($order['order_ref']) ?></a></h4>
+        <span class="co-progress-meta">
+          <?= money($order['total']) ?> &middot;
+          <?= $oPaid ? '<span class="od-paid"><i class="ri-checkbox-circle-fill"></i> Paid</span>' : 'Not paid yet' ?>
+          &middot; <a href="<?= url('views/admin/order.php?id=' . (int) $order['order_id']) ?>">Delivery address &amp; full order <i class="ri-arrow-right-line"></i></a>
+        </span>
+      </div>
+
+      <?php if ($oStatus === 'cancelled'): ?>
+        <div class="od-cancelled"><i class="ri-close-circle-line" aria-hidden="true"></i> This order was cancelled.</div>
+      <?php else: ?>
+        <ol class="od-track" aria-label="Order progress">
+          <?php $i = 0; foreach ($oSteps as $label): ?>
+            <li class="<?= $i < $oStepIndex ? 'is-done' : ($i === $oStepIndex ? 'is-current' : '') ?>"<?= $i === $oStepIndex ? ' aria-current="step"' : '' ?>>
+              <span class="od-track-dot"><?php if ($i <= $oStepIndex): ?><i class="ri-check-line" aria-hidden="true"></i><?php endif; ?></span>
+              <span class="od-track-label"><?= e($label) ?></span>
+            </li>
+          <?php $i++; endforeach; ?>
+        </ol>
+      <?php endif; ?>
+
+      <div class="co-progress-actions">
+        <?php if ($oStatus === 'cancelled' && $oPaid): ?>
+          <?php $refundBackCustom = (int) $r['request_id']; require __DIR__ . '/../layout/admin_refund_box.php'; ?>
+        <?php elseif (!$oNext): ?>
+          <p class="od-done"><?= $oStatus === 'delivered' ? 'Delivered. Nothing more to do.' : 'Cancelled. Nothing more to do.' ?></p>
+        <?php endif; ?>
+        <?php foreach ($oMoveOn as $next): ?>
+          <form action="<?= url('actions/update_order_status_action.php') ?>" method="POST">
+            <?= csrf_field() ?>
+            <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>" />
+            <input type="hidden" name="status" value="<?= e($next) ?>" />
+            <input type="hidden" name="back_custom" value="<?= (int) $r['request_id'] ?>" />
+            <button type="submit" class="btn btn-primary"><?= e($oButtons[$next][0]) ?></button>
+            <small class="od-next-hint"><?= e($oButtons[$next][1]) ?></small>
+          </form>
+        <?php endforeach; ?>
+        <?php if (in_array('cancelled', $oNext, true)): ?>
+          <form action="<?= url('actions/update_order_status_action.php') ?>" method="POST" class="js-confirm"
+                data-confirm="Cancel order #<?= e($order['order_ref']) ?>?<?= $oPaid ? ' The customer has paid; you can refund them here straight after.' : '' ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>" />
+            <input type="hidden" name="status" value="cancelled" />
+            <input type="hidden" name="back_custom" value="<?= (int) $r['request_id'] ?>" />
+            <button type="submit" class="od-cancel-btn">Cancel order</button>
+          </form>
+        <?php endif; ?>
+      </div>
+    </section>
+  <?php endif; ?>
 
   <div class="admin-card admin-custom-card">
     <div class="order-detail-grid">
@@ -85,9 +168,6 @@ require __DIR__ . '/../layout/admin_header.php';
             <p><strong>Ready in:</strong> <?= e($r['lead_time']) ?></p>
           <?php endif; ?>
           <p><strong>Note to customer:</strong> <?= $r['shop_note'] ? e($r['shop_note']) : 'None' ?></p>
-          <?php if ($r['order_ref']): ?>
-            <p><strong>Order:</strong> <a href="<?= url('views/admin/order.php?id=' . (int) $r['order_id']) ?>">#<?= e($r['order_ref']) ?></a> &middot; <span class="badge-status <?= e($r['order_status']) ?>"><?= e($r['order_status']) ?></span></p>
-          <?php endif; ?>
         <?php endif; ?>
       </div>
     </div>
@@ -163,7 +243,7 @@ require __DIR__ . '/../layout/admin_header.php';
           <?= csrf_field() ?>
           <input type="hidden" name="op" value="quote" />
           <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />
-          <h4><?= $r['status'] === 'quoted' ? 'Change the quote' : 'Send a quote' ?></h4>
+          <h4><?= $r['status'] === 'quoted' ? 'Change the price' : 'Send a price' ?></h4>
           <div class="form-grid">
             <div class="form-group-admin">
               <label for="quotePrice">Price per piece (<?= e(CURRENCY_SYMBOL) ?>) *</label>
@@ -176,9 +256,9 @@ require __DIR__ . '/../layout/admin_header.php';
           </div>
           <div class="form-group-admin">
             <label for="quoteNote">Note to the customer (optional)</label>
-            <textarea id="quoteNote" name="note" rows="2" maxlength="500" placeholder="e.g. We have this Kente in navy and gold. Price includes lining."><?= e(old('note', $r['status'] === 'quoted' ? (string) $r['shop_note'] : '')) ?></textarea>
+            <textarea id="quoteNote" name="note" rows="2" maxlength="500" placeholder="e.g. Price includes lining. We can have it ready a little sooner if you need it."><?= e(old('note', $r['status'] === 'quoted' ? (string) $r['shop_note'] : '')) ?></textarea>
           </div>
-          <button type="submit" class="btn btn-primary"><?= $r['status'] === 'quoted' ? 'Update Quote' : 'Send Quote' ?></button>
+          <button type="submit" class="btn btn-primary"><?= $r['status'] === 'quoted' ? 'Update Price' : 'Send Price' ?></button>
         </form>
 
         <form class="admin-custom-form is-decline js-confirm" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST" data-confirm="Decline this request? The customer will see your reason.">
@@ -188,7 +268,7 @@ require __DIR__ . '/../layout/admin_header.php';
           <h4>Can't make it?</h4>
           <div class="form-group-admin">
             <label for="declineNote">Reason the customer will see *</label>
-            <textarea id="declineNote" name="note" rows="3" maxlength="500" placeholder="e.g. Sorry, we can't get this fabric right now. We could make it in Adire instead - send a new request if you'd like that."></textarea>
+            <textarea id="declineNote" name="note" rows="3" maxlength="500" placeholder="e.g. Sorry, we can't make this one in that colour right now. We could do it in navy instead - send a new request if you'd like that."></textarea>
           </div>
           <button type="submit" class="btn-status-action danger">Decline Request</button>
         </form>

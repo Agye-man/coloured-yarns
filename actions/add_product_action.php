@@ -6,6 +6,7 @@ require_once __DIR__ . '/product_form_input.php';
 require_once APP_ROOT . '/controllers/ProductController.php';
 
 require_post();
+reject_oversized_upload();
 verify_csrf();
 
 $ctrl = new ProductController();
@@ -35,9 +36,17 @@ if (!$hover['ok']) {
     $fail($hover['error']);
 }
 
+$extras = save_uploaded_images('extra_images', 'products', ProductController::MAX_EXTRA_IMAGES);
+if (!$extras['ok']) {
+    delete_uploaded_image($main['file'], 'products');
+    delete_uploaded_image($hover['file'], 'products');
+    $fail($extras['error']);
+}
+
 $data['image'] = $main['file'];
 $data['hover_image'] = $hover['file'];
 $newId = $ctrl->addProduct($data);
+$ctrl->addGalleryImages($newId, $extras['files']);
 
 clear_old();
 flash('success', '"' . $data['title'] . '" was added to the catalog.');

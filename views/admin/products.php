@@ -28,6 +28,14 @@ $filtered = $search !== '' || $catId > 0 || $sort !== 'newest';
 $adminActions = '<a class="btn btn-primary btn-sm" href="' . url('views/admin/product.php') . '"><i class="ri-add-line"></i> Add New Product</a>';
 $adminTitle = 'Product Catalog';
 $adminTab = 'products';
+/** "XS–XL" for a run of sizes, "O/S" for one size, "-" for none: keeps the table to one line a row. */
+function admin_size_range(array $sizes): string
+{
+    $sizes = array_values($sizes);
+    if (!$sizes) return '-';
+    return count($sizes) === 1 ? (string) $sizes[0] : $sizes[0] . '–' . $sizes[count($sizes) - 1];
+}
+
 require __DIR__ . '/../layout/admin_header.php';
 ?>
 <div class="admin-tab-panel active">
@@ -83,14 +91,17 @@ require __DIR__ . '/../layout/admin_header.php';
             <td style="font-weight: 600;"><?= e($p['product_title']) ?></td>
             <td><?= e($p['cat_name']) ?></td>
             <td style="font-weight: 600;"><?= money($p['product_price']) ?></td>
-            <td<?= (int) $p['product_stock'] < LOW_STOCK_LIMIT ? ' style="color: var(--accent-terracotta); font-weight: 600;"' : '' ?>><?= (int) $p['product_stock'] ?></td>
-            <td>
-              <?php foreach ($p['sizes'] as $s): ?><span class="size-badge"><?= e($s) ?></span><?php endforeach; ?>
-            </td>
-            <td>
+            <?php
+              $perSize = array_map(fn ($s) => $s . ': ' . (int) ($p['size_stock'][$s] ?? 0), $p['sizes']);
+              $sizeLow = (bool) array_filter($p['sizes'], fn ($s) => (int) ($p['size_stock'][$s] ?? 0) < LOW_STOCK_LIMIT);
+            ?>
+            <td<?= $sizeLow ? ' style="color: var(--accent-terracotta); font-weight: 600;"' : '' ?> title="<?= e(implode(' · ', $perSize)) ?>"><?= (int) $p['product_stock'] ?></td>
+            <td class="pl-sizes"><?= e(admin_size_range($p['sizes'])) ?></td>
+            <td class="pl-colours">
               <?php foreach ($p['colors'] as $c): ?>
-                <span class="color-chip"><span class="color-circle" style="background-color: <?= e($c['color_hex']) ?>;"></span><?= e($c['color_name']) ?></span>
+                <span class="pl-dot" style="background-color: <?= e($c['color_hex']) ?>;" title="<?= e($c['color_name']) ?>"></span>
               <?php endforeach; ?>
+              <?php if (count($p['colors']) === 1): ?><span class="pl-colour-name"><?= e($p['colors'][0]['color_name']) ?></span><?php endif; ?>
             </td>
             <td>
               <div class="admin-actions">

@@ -24,37 +24,34 @@ require __DIR__ . '/layout/header.php';
           <ul class="contact-details-list">
             <li>
               <span class="contact-label">WhatsApp:</span>
-              <a href="https://wa.me/233200000000" target="_blank" rel="noopener" class="contact-link"><i class="ri-whatsapp-line"></i> +233 20 000 0000</a>
+              <a href="https://wa.me/<?= e(SHOP_PHONE_INTL) ?>" target="_blank" rel="noopener" class="contact-link"><i class="ri-whatsapp-line"></i> <?= e(SHOP_PHONE) ?></a>
             </li>
             <li>
               <span class="contact-label">Email:</span>
-              <a href="mailto:info@colouredyarns.com" class="contact-link"><i class="ri-mail-line"></i> info@colouredyarns.com</a>
+              <a href="mailto:<?= e(SHOP_EMAIL) ?>" class="contact-link"><i class="ri-mail-line"></i> <?= e(SHOP_EMAIL) ?></a>
             </li>
             <li>
               <span class="contact-label">Instagram:</span>
-              <a href="https://instagram.com/" target="_blank" rel="noopener" class="contact-link"><i class="ri-instagram-line"></i> @colouredyarns</a>
-            </li>
-            <li>
-              <span class="contact-label">TikTok:</span>
-              <a href="https://www.tiktok.com/" target="_blank" rel="noopener" class="contact-link"><i class="ri-tiktok-line"></i> @colouredyarns</a>
+              <a href="https://www.instagram.com/<?= e(SHOP_INSTAGRAM) ?>/" target="_blank" rel="noopener" class="contact-link"><i class="ri-instagram-line"></i> @<?= e(SHOP_INSTAGRAM) ?></a>
             </li>
           </ul>
 
           <div class="contact-location-info">
-            <h3>Our Workshop</h3>
-            <p>Ring Road Central, Near Cantonments<br>Accra, Ghana</p>
+            <h3>Our Shop</h3>
+            <p>Adjiringanor, Legon<br>Accra, Ghana</p>
             <p class="working-hours">Open Monday – Saturday: 10:00 AM – 7:00 PM</p>
+            <a href="<?= e(SHOP_MAP_URL) ?>" target="_blank" rel="noopener" class="contact-link"><i class="ri-map-pin-line"></i> Get directions</a>
           </div>
         </div>
       </div>
 
       <div class="contact-map-column">
         <div class="map-container-premium">
-          <div class="map-tag">Accra Workshop</div>
+          <div class="map-tag">Adjiringanor, Legon</div>
           <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3970.6728031024345!2d-0.1834241249767664!3d5.5857241943953535!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xfdf9a7008cf1457%3A0xe9f79b6348c68eb9!2sRing%20Rd%20Central%2C%20Accra!5e0!3m2!1sen!2sgh!4v1718371287411!5m2!1sen!2sgh"
+            src="https://www.google.com/maps?q=<?= e(rawurlencode(SHOP_MAP_PIN)) ?>&amp;z=16&amp;output=embed"
             width="100%" height="530" style="border:0; filter: grayscale(1) contrast(1.1);"
-            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Workshop location map">
+            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Shop location map">
           </iframe>
         </div>
       </div>

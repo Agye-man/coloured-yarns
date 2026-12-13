@@ -2,9 +2,10 @@
 require_once __DIR__ . '/../classes/CartClass.php';
 require_once __DIR__ . '/../classes/WishlistClass.php';
 require_once __DIR__ . '/../classes/ProductClass.php';
+require_once __DIR__ . '/StoreListsController.php';
 
 /**
- * Controller: cart and wishlist for the current shopper (customer id, or IP for guests).
+ * Controller: cart and wishlist for the current shopper (customer id, or the shopper key for guests).
  */
 class CartController
 {
@@ -43,22 +44,29 @@ class CartController
         }
         $colorId = $colorIds ? $colorId : null;
 
-        $stock = (int) $product['product_stock'];
+        // Stock is kept per size.
+        $stock = $this->products->getSizeStock($productId, $size);
         if ($stock <= 0) {
-            return ['success' => false, 'type' => 'error', 'message' => 'Sorry, this piece is out of stock.'];
+            return ['success' => false, 'type' => 'error', 'message' => 'Sorry, size ' . $size . ' is sold out.'];
         }
 
         $line = $this->cart->findLine($productId, $size, $colorId, $customerId, $ip);
-        $inCart = $line ? (int) $line['qty'] : 0;
+        // Everything of this piece in this size already in the bag (any colour, loose or in a gift box).
+        $inCart = 0;
+        foreach ($this->cart->getCartItems($customerId, $ip) as $row) {
+            if ((int) $row['p_id'] === $productId && $row['size'] === $size && empty($row['custom_id'])) {
+                $inCart += (int) $row['qty'];
+            }
+        }
         $qty = max(1, $qty);
 
         if ($inCart + $qty > $stock) {
             $canAdd = $stock - $inCart;
             if ($canAdd <= 0) {
-                return ['success' => false, 'type' => 'error', 'message' => "You already have all {$stock} available pieces in your bag."];
+                return ['success' => false, 'type' => 'error', 'message' => "You already have all {$stock} available in size {$size} in your bag."];
             }
             $qty = $canAdd;
-            $message = "Only {$stock} in stock, so {$qty} more was added to your bag.";
+            $message = "Only {$stock} in size {$size}, so {$qty} more was added to your bag.";
             $type = 'info';
         } else {
             $message = $product['product_title'] . ' was added to your bag.';
@@ -66,7 +74,7 @@ class CartController
         }
 
         if ($line) {
-            $this->cart->updateQty((int) $line['cart_id'], $inCart + $qty, $customerId, $ip);
+            $this->cart->updateQty((int) $line['cart_id'], (int) $line['qty'] + $qty, $customerId, $ip);
         } else {
             $this->cart->addToCart($productId, $qty, $size, $colorId, $ip, $customerId);
         }
@@ -76,11 +84,6 @@ class CartController
     public function getCartItems(?int $customerId, string $ip): array
     {
         return $this->cart->getCartItems($customerId, $ip);
-    }
-
-    public function getCartCount(?int $customerId, string $ip): int
-    {
-        return $this->cart->getCartCount($customerId, $ip);
     }
 
     /**
@@ -96,19 +99,20 @@ class CartController
      */
     public static function summarize(array $items): array
     {
-        // Stock is per product, so add up what the whole bag needs of each one (loose and boxed).
-        // Made-to-order lines (custom_id) never use stock.
+        // Stock is per size (each row's product_stock is the stock of its size), so add up what the whole
+        // bag needs of each product size (any colour, loose and boxed). Made-to-order lines (custom_id) never use stock.
         $needed = [];
+        $key = fn (array $i) => (int) $i['p_id'] . '|' . $i['size'];
         foreach ($items as $item) {
             if (empty($item['custom_id']) && isset($item['product_stock'])) {
-                $needed[(int) $item['p_id']] = ($needed[(int) $item['p_id']] ?? 0) + (int) $item['qty'];
+                $needed[$key($item)] = ($needed[$key($item)] ?? 0) + (int) $item['qty'];
             }
         }
         $stockProblem = false;
         foreach ($items as &$item) {
             $tracked = empty($item['custom_id']) && isset($item['product_stock']);
             $item['stock_left'] = $tracked ? max(0, (int) $item['product_stock']) : 0;
-            $item['stock_short'] = $tracked && $needed[(int) $item['p_id']] > (int) $item['product_stock'];
+            $item['stock_short'] = $tracked && $needed[$key($item)] > (int) $item['product_stock'];
             $stockProblem = $stockProblem || $item['stock_short'];
         }
         unset($item);
@@ -166,10 +170,23 @@ class CartController
         return array_values(array_filter($items, fn ($i) => (int) ($i['box_id'] ?? 0) === $boxId));
     }
 
-    /** Free delivery over the threshold, otherwise the flat fee. */
-    public static function deliveryFee(float $subtotal): float
+    /** True when this amount of pieces gets free delivery (admin sets the amount; 0 = never). */
+    public static function isFreeDelivery(float $subtotal): bool
     {
-        return $subtotal >= FREE_DELIVERY_THRESHOLD || $subtotal <= 0 ? 0.0 : DELIVERY_FEE;
+        $over = StoreListsController::freeDeliveryOver();
+        return $subtotal <= 0 || ($over > 0 && $subtotal >= $over);
+    }
+
+    /**
+     * Delivery fee: free over the free-delivery amount, otherwise the fee of the customer's
+     * delivery area. Returns null when it depends on an area that hasn't been chosen yet.
+     */
+    public static function deliveryFee(float $subtotal, ?array $zone = null): ?float
+    {
+        if (self::isFreeDelivery($subtotal)) {
+            return 0.0;
+        }
+        return $zone !== null ? (float) $zone['fee'] : null;
     }
 
     /** Change a line's quantity by +1 or -1. Going below 1 removes the line. */
@@ -188,10 +205,20 @@ class CartController
             return ['success' => true, 'type' => 'info', 'message' => 'Item removed from your bag.'];
         }
         // Only adding is capped: lowering must always work, even when stock dropped below the bag amount.
-        if ($delta > 0 && $newQty > (int) $line['product_stock']) {
-            return ['success' => false, 'type' => 'info', 'message' => (int) $line['product_stock'] <= 0
-                ? 'Sorry, this piece has sold out.'
-                : 'Only ' . (int) $line['product_stock'] . ' available in stock.'];
+        // product_stock is this line's size; other lines of the same size (another colour, a gift box) count too.
+        if ($delta > 0) {
+            $sameSize = 0;
+            foreach ($this->cart->getCartItems($customerId, $ip) as $row) {
+                if ((int) $row['p_id'] === (int) $line['p_id'] && $row['size'] === $line['size'] && empty($row['custom_id']) && (int) $row['cart_id'] !== $cartId) {
+                    $sameSize += (int) $row['qty'];
+                }
+            }
+            $left = (int) $line['product_stock'] - $sameSize;
+            if ($newQty > $left) {
+                return ['success' => false, 'type' => 'info', 'message' => (int) $line['product_stock'] <= 0
+                    ? 'Sorry, size ' . $line['size'] . ' has sold out.'
+                    : 'Only ' . (int) $line['product_stock'] . ' available in size ' . $line['size'] . '.'];
+            }
         }
         $this->cart->updateQty($cartId, $newQty, $customerId, $ip);
         return ['success' => true, 'type' => '', 'message' => ''];
@@ -210,7 +237,7 @@ class CartController
         return $this->cart->removeFromCart($cartId, $customerId, $ip) ? 'item' : null;
     }
 
-    /** When a guest logs in, move their IP cart and wishlist onto their account. */
+    /** When a guest logs in, move their guest bag and wishlist onto their account. */
     public function mergeGuestData(int $customerId, string $ip): void
     {
         $this->cart->moveGuestBoxes($customerId, $ip);
@@ -225,24 +252,53 @@ class CartController
         }
         $this->cart->deleteGuestLines($ip);
         $this->wishlist->mergeGuest($customerId, $ip);
+
+        // A guest tapped a heart and was asked to sign in first: save that product now.
+        $pending = (int) ($_SESSION['wish_after_login'] ?? 0);
+        unset($_SESSION['wish_after_login']);
+        if ($pending > 0 && !is_admin() && $this->products->getProductById($pending) !== null
+            && !$this->wishlist->isInWishlist($pending, $customerId, $ip)) {
+            $this->wishlist->add($pending, $customerId, $ip);
+            flash('success', 'Saved to your wishlist.');
+        }
     }
 
     // ---------------- Wishlist ----------------
-    /** @return int[] */
+    /** @return int[] The wishlist is for signed-in customers only, so a guest's is always empty. */
     public function getWishlistIds(?int $customerId, string $ip): array
     {
-        return $this->wishlist->getProductIds($customerId, $ip);
+        return $customerId === null ? [] : $this->wishlist->getProductIds($customerId, $ip);
     }
 
-    public function getWishlistProducts(?int $customerId, string $ip): array
+    /**
+     * "Move to wishlist" from the bag: save the product to the wishlist (if it isn't there yet)
+     * and take the line out of the bag. Gift box pieces can't be moved one by one.
+     * Returns the product's name, or null when nothing was moved.
+     */
+    public function moveToWishlist(int $cartId, ?int $customerId, string $ip): ?string
     {
-        return $this->wishlist->getProducts($customerId, $ip);
+        if ($customerId === null) {
+            return null;   // signed-in customers only
+        }
+        $line = $this->cart->getLine($cartId, $customerId, $ip);
+        if ($line === null || $line['box_id'] !== null) {
+            return null;
+        }
+        $product = $this->products->getProductById((int) $line['p_id']);
+        if ($product === null) {
+            return null;
+        }
+        if (!$this->wishlist->isInWishlist((int) $line['p_id'], $customerId, $ip)) {
+            $this->wishlist->add((int) $line['p_id'], $customerId, $ip);
+        }
+        $this->cart->removeFromCart($cartId, $customerId, $ip);
+        return $product['product_title'];
     }
 
-    /** Add or remove a product. Returns true when it is now in the wishlist. */
+    /** Add or remove a product (signed-in customers only). Returns true when it is now in the wishlist. */
     public function toggleWishlist(int $productId, ?int $customerId, string $ip): ?bool
     {
-        if ($this->products->getProductById($productId) === null) {
+        if ($customerId === null || $this->products->getProductById($productId) === null) {
             return null;
         }
         if ($this->wishlist->isInWishlist($productId, $customerId, $ip)) {

@@ -4,8 +4,10 @@ require_admin();
 require_once __DIR__ . '/../core/upload.php';
 require_once __DIR__ . '/product_form_input.php';
 require_once APP_ROOT . '/controllers/ProductController.php';
+require_once APP_ROOT . '/controllers/NotificationsController.php';
 
 require_post();
+reject_oversized_upload();
 verify_csrf();
 
 $ctrl = new ProductController();
@@ -40,9 +42,23 @@ if (!$hover['ok']) {
     $fail($hover['error']);
 }
 
+// Extra photos: the ticked ones are removed, new ones are added after the rest (up to the limit).
+$removeIds = array_values(array_filter(array_map('intval', (array) ($_POST['remove_images'] ?? []))));
+$keeping = count(array_filter($existing['gallery'], fn ($img) => !in_array((int) $img['image_id'], $removeIds, true)));
+$extras = save_uploaded_images('extra_images', 'products', max(0, ProductController::MAX_EXTRA_IMAGES - $keeping));
+if (!$extras['ok']) {
+    delete_uploaded_image($main['file'], 'products');
+    delete_uploaded_image($hover['file'], 'products');
+    $fail($extras['error']);
+}
+
 $data['image'] = $main['file'] ?? $existing['product_image'];
 $data['hover_image'] = $hover['file'] ?? $existing['product_hover_image'];
 $ctrl->updateProduct($productId, $data);
+foreach ($ctrl->removeGalleryImages($productId, $removeIds) as $file) {
+    delete_uploaded_image($file, 'products');
+}
+$ctrl->addGalleryImages($productId, $extras['files']);
 
 if ($main['file'] !== null) {
     delete_uploaded_image($existing['product_image'], 'products');
@@ -52,5 +68,6 @@ if ($hover['file'] !== null) {
 }
 
 clear_old();
-flash('success', '"' . $data['title'] . '" was updated.');
+$alerted = (int) $data['stock'] > 0 ? NotificationsController::sendBackInStock($productId) : 0;
+flash('success', '"' . $data['title'] . '" was updated.' . ($alerted ? ' ' . $alerted . ' waiting customer' . ($alerted === 1 ? ' was' : 's were') . ' emailed that it\'s back.' : ''));
 redirect($fromCats ? 'views/admin/categories.php?open=' . $data['cat'] . '#product-' . $productId : 'views/admin/products.php');

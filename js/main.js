@@ -42,14 +42,30 @@
   const backdrop = $('#drawerBackdrop');
   const drawers = { cart: $('#cartDrawer'), menu: $('#mobileMenuDrawer'), filter: $('#filterDrawer') };
 
+  // While a drawer is open the page behind it stays still: only the drawer scrolls.
+  // The scrollbar's width is kept as padding so the page doesn't jump sideways when it disappears.
+  function lockPage(on) {
+    const root = document.documentElement;
+    if (on) {
+      if (root.classList.contains('scroll-locked')) return;
+      const bar = window.innerWidth - root.clientWidth;
+      if (bar > 0) document.body.style.paddingRight = bar + 'px';
+      root.classList.add('scroll-locked');
+    } else {
+      root.classList.remove('scroll-locked');
+      document.body.style.paddingRight = '';
+    }
+  }
   function openDrawer(name) {
     Object.values(drawers).forEach((d) => d && d.classList.remove('active'));
     if (drawers[name]) drawers[name].classList.add('active');
     if (backdrop) backdrop.classList.add('active');
+    lockPage(true);
   }
   function closeDrawers() {
     Object.values(drawers).forEach((d) => d && d.classList.remove('active'));
     if (backdrop) backdrop.classList.remove('active');
+    lockPage(false);
     // Drop ?cart=open so a refresh doesn't reopen the bag.
     if (window.location.search.includes('cart=open')) {
       const u = new URL(window.location.href);
@@ -66,25 +82,65 @@
   bind('#mobileMenuCloseBtn', closeDrawers);
   bind('#filterDrawerCloseBtn', closeDrawers);
   if (backdrop) backdrop.addEventListener('click', closeDrawers);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawers(); });
+  // Escape closes the drawer, unless a dialog on top of it (e.g. "Remove from your bag?") takes it first.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) closeDrawers(); });
+  // The bag can arrive already open (after adding to it, ?cart=open): lock the page then too.
+  if (Object.values(drawers).some((d) => d && d.classList.contains('active'))) lockPage(true);
 
-  // ---------- Hero slider ----------
-  const slides = $$('.hero-slide');
-  if (slides.length > 1) {
-    const dots = $$('#heroDotsContainer .dot');
-    let index = 0;
-    let timer = null;
-    const go = (i) => {
-      index = (i + slides.length) % slides.length;
-      slides.forEach((s, n) => s.classList.toggle('active', n === index));
-      dots.forEach((d, n) => d.classList.toggle('active', n === index));
-      restart();
+  // ---------- Carousels (home page New in): arrows scroll by a page of cards, and switch off at each end ----------
+  $$('[data-carousel]').forEach((carousel) => {
+    const track = $('[data-carousel-track]', carousel);
+    const prev = $('[data-carousel-prev]', carousel);
+    const next = $('[data-carousel-next]', carousel);
+    if (!track || !prev || !next) return;
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth - 2;
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft >= max;
     };
-    const restart = () => { clearInterval(timer); timer = setInterval(() => go(index + 1), 7000); };
-    bind('#heroPrevBtn', () => go(index - 1));
-    bind('#heroNextBtn', () => go(index + 1));
-    dots.forEach((d, n) => d.addEventListener('click', () => go(n)));
-    restart();
+    const page = (dir) => track.scrollBy({ left: dir * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    prev.addEventListener('click', () => page(-1));
+    next.addEventListener('click', () => page(1));
+    track.addEventListener('scroll', update, { passive: true });
+    track.addEventListener('keydown', (e) => {
+      if (e.target !== track) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); page(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); page(-1); }
+    });
+    window.addEventListener('resize', update);
+    update();
+  });
+
+  // ---------- Policy pages: "On this page" links, built from the section headings ----------
+  const toc = $('[data-toc]');
+  if (toc) {
+    const heads = $$('.pg-body h2');
+    const links = heads.map((h, i) => {
+      if (!h.id) h.id = 'section-' + (i + 1);
+      const a = document.createElement('a');
+      a.href = '#' + h.id;
+      a.textContent = h.textContent.replace(/^\d+\.\s*/, '');
+      toc.appendChild(a);
+      return a;
+    });
+    if (heads.length) toc.hidden = false;
+    // Highlight the section currently at the top of the screen.
+    const mark = () => {
+      let at = 0;
+      heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 160) at = i; });
+      links.forEach((a, i) => a.classList.toggle('is-current', i === at));
+    };
+    window.addEventListener('scroll', mark, { passive: true });
+    mark();
+  }
+
+  // ---------- Admin on phones: the Menu button opens and closes the list of pages ----------
+  const adminMenuBtn = $('[data-admin-menu]');
+  if (adminMenuBtn) {
+    adminMenuBtn.addEventListener('click', () => {
+      const open = adminMenuBtn.closest('.admin-sidebar').classList.toggle('is-open');
+      adminMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
   }
 
   // ---------- Accordions (filters and product page) ----------
@@ -110,7 +166,101 @@
     if (desktopFilters.matches && el.form) el.form.submit();
   }));
 
+  // Admin product form: "Custom orders" dropdown. Colours only matter when custom orders are on.
+  const customToggle = $('[data-custom-toggle]');
+  const customColours = $('[data-custom-colours]');
+  const customRows = $('#customColourRows');
+  const customTemplate = $('#customColourTemplate');
+  const customSummary = $('[data-custom-summary]');
+  const updateCustomSummary = () => {
+    if (!customSummary || !customToggle) return;
+    const n = customRows ? $$('input[name="custom_colour_name[]"]', customRows).filter((i) => i.value.trim() !== '').length : 0;
+    customSummary.textContent = !customToggle.checked ? 'Off'
+      : n ? n + ' colour' + (n === 1 ? '' : 's') + ' customers can ask for' : 'On · no colours added yet';
+  };
+  if (customToggle && customColours) {
+    customToggle.addEventListener('change', () => { customColours.hidden = !customToggle.checked; updateCustomSummary(); });
+  }
+  if (customRows && customTemplate) {
+    bind('#addCustomColourBtn', () => {
+      customRows.appendChild(customTemplate.content.cloneNode(true));
+      $$('input[type="text"]', customRows).pop().focus();
+    });
+    customRows.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-remove-custom-colour');
+      if (!btn) return;
+      btn.closest('.color-row').remove();
+      updateCustomSummary();
+    });
+    customRows.addEventListener('input', updateCustomSummary);
+  }
+
   // ---------- Product page ----------
+  // Sold out: tap the bell to be emailed when it's back. The bell shakes on every tap.
+  const notify = $('[data-notify]');
+  if (notify) {
+    const form = $('.notify-form', notify);
+    const bell = $('[data-notify-bell]', notify);
+    const input = $('input[name="email"]', notify);
+    const field = $('.notify-field', notify);
+    const error = $('.notify-error', notify);
+    const known = notify.hasAttribute('data-notify-known');
+    // Shake the bell (restarts if tapped again mid-shake).
+    const ring = () => {
+      notify.classList.remove('is-ringing');
+      void notify.offsetWidth;
+      notify.classList.add('is-ringing');
+      clearTimeout(ring.t);
+      ring.t = setTimeout(() => notify.classList.remove('is-ringing'), 900);
+    };
+    const fail = (msg) => {
+      notify.classList.add('is-open');
+      error.textContent = msg;
+      field.classList.remove('has-error');
+      void field.offsetWidth;
+      field.classList.add('has-error');
+      input.focus();
+    };
+    input.addEventListener('input', () => { error.textContent = ''; field.classList.remove('has-error'); });
+
+    bell.addEventListener('click', (e) => {
+      if (notify.classList.contains('is-done')) { e.preventDefault(); ring(); return; }   // just for fun once on the list
+      if (known) { ring(); return; }   // signed in: the form sends with their account email
+      e.preventDefault();
+      ring();
+      notify.classList.add('is-open');
+      setTimeout(() => input.focus(), 50);
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim())) { fail('Please enter a valid email address.'); return; }
+      notify.classList.add('is-sending');
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!data.success) { fail(data.error || 'Something went wrong. Please try again.'); return; }
+        $('[data-notify-email]', notify).textContent = data.email;
+        notify.classList.remove('is-open', 'is-sending');
+        notify.classList.add('is-done');
+        bell.setAttribute('aria-label', 'You will be emailed when it is back');
+        ring();
+      } catch (err) {
+        form.submit();   // fall back to a normal post
+      } finally {
+        notify.classList.remove('is-sending');
+      }
+    });
+
+    bind('[data-notify-change]', () => {
+      notify.classList.remove('is-done');
+      notify.classList.add('is-open');
+      bell.setAttribute('aria-label', "Notify me when it's back");
+      input.select();
+      input.focus();
+    });
+  }
+
   const mainImage = $('#purchaseMainImage');
   $$('.purchase-thumbnail').forEach((th) => {
     th.addEventListener('click', () => {
@@ -139,7 +289,7 @@
 
   const qtyBox = $('.purchase-qty-selector');
   if (qtyBox) {
-    const max = parseInt(qtyBox.dataset.max, 10) || 1;
+    let max = parseInt(qtyBox.dataset.max, 10) || 1;
     const price = parseFloat(qtyBox.dataset.price) || 0;
     const valEl = $('#purchaseQtyVal');
     const input = $('#purchaseQtyInput');
@@ -152,8 +302,22 @@
     };
     bind('#purchaseQtyDec', () => { if (+input.value > 1) setQty(+input.value - 1); });
     bind('#purchaseQtyInc', () => {
-      if (+input.value >= max) { showToast('Only ' + max + ' available in stock.', 'info'); return; }
+      if (+input.value >= max) { showToast('Only ' + max + ' available in this size.', 'info'); return; }
       setQty(+input.value + 1);
+    });
+
+    // Stock is per size: picking a size sets how many can be added and the "Only N left" note.
+    const note = $('#sizeStockNote');
+    $$('.purchase-size-btn input[type="radio"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        const left = parseInt(radio.closest('.purchase-size-btn').dataset.stock, 10) || 0;
+        max = Math.max(1, left);
+        if (+input.value > max) setQty(max);
+        if (note) {
+          note.hidden = left >= (parseInt(note.dataset.low, 10) || 0);
+          note.textContent = 'Only ' + left + ' left in size ' + radio.value + '.';
+        }
+      });
     });
   }
 
@@ -183,6 +347,30 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mobileSearch.hidden) setSearch(false); });
   }
 
+  // ---------- Admin product form: stock per size ----------
+  // Ticking a size opens its stock box; the total under the grid adds up the ticked sizes.
+  const sizeGrid = $('#sizeStockGrid');
+  if (sizeGrid) {
+    const total = $('#sizeStockTotal');
+    const recount = () => {
+      let sum = 0;
+      $$('.size-stock.is-on .size-stock-qty', sizeGrid).forEach((i) => { sum += Math.max(0, parseInt(i.value, 10) || 0); });
+      if (total) total.textContent = sum;
+    };
+    $$('.size-stock', sizeGrid).forEach((cell) => {
+      const box = $('input[type="checkbox"]', cell);
+      const qty = $('.size-stock-qty', cell);
+      box.addEventListener('change', () => {
+        cell.classList.toggle('is-on', box.checked);
+        qty.disabled = !box.checked;
+        if (box.checked && qty.value === '') qty.value = '0';
+        if (box.checked) qty.focus();
+        recount();
+      });
+      qty.addEventListener('input', recount);
+    });
+  }
+
   // ---------- Checkout: delivery, then payment (one page, accordion) ----------
   // Delivery is open first and payment is locked below it. "Continue to Payment" checks the delivery
   // fields, folds them into a short summary with an Edit button, and opens payment.
@@ -194,14 +382,51 @@
     const editBtn = $('#coEditDelivery');
     const esc = (s) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+    // Delivery is priced by area: update the delivery line, the total and the area hint.
+    const regionSelect = $('#checkoutRegion');
+    const isPickup = () => !!$('input[name="fulfilment"][value="pickup"]:checked', checkoutForm);
+    const updateDelivery = () => {
+      const pickup = isPickup();
+      const opt = regionSelect.options[regionSelect.selectedIndex];
+      const chosen = pickup || (!!opt && opt.value !== '');
+      const cur = regionSelect.dataset.currency || '';
+      const money = (n) => cur + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const free = regionSelect.dataset.free === '1';
+      const fee = chosen && !free && !pickup ? parseFloat(opt.dataset.fee) || 0 : 0;
+      const subtotal = parseFloat(regionSelect.dataset.subtotal) || 0;
+      const label = $('[data-checkout-delivery-label]');
+      if (label) label.textContent = pickup ? 'Store pickup' : 'Delivery';
+      $$('[data-checkout-delivery]').forEach((el) => {
+        el.textContent = pickup ? 'FREE' : (!chosen && !free ? 'Choose your location' : (fee > 0 ? money(fee) : 'FREE'));
+      });
+      $$('[data-checkout-total]').forEach((el) => { el.textContent = money(subtotal + fee); });
+      const hint = $('#checkoutZoneAreas');
+      if (hint && chosen && !pickup) hint.textContent = opt.dataset.areas || hint.dataset.default || '';
+    };
+    regionSelect.addEventListener('change', updateDelivery);
+
+    // Delivery or store pickup: pickup needs no address, so those fields fold away.
+    const setFulfilment = () => {
+      const pickup = isPickup();
+      $('#coShipFields').hidden = pickup;
+      $('#coPickupInfo').hidden = !pickup;
+      updateDelivery();
+    };
+    $$('input[name="fulfilment"]', checkoutForm).forEach((r) => r.addEventListener('change', setFulfilment));
+
     const fillSummary = () => {
       const region = $('#checkoutRegion');
-      const regionText = region.selectedIndex > 0 ? region.options[region.selectedIndex].text : '';
-      const notes = $('#checkoutNotes').value.trim();
+      const regionText = region.selectedIndex > 0 ? region.value : '';
+      const pickup = isPickup();
+      const notes = pickup ? '' : $('#checkoutNotes').value.trim();
+      const where = pickup
+        ? 'Store pickup · ' + $('.co-pickup-place').textContent.trim()
+        : [$('#checkoutAddress').value.trim(), regionText].filter(Boolean).join(', ');
       summary.innerHTML =
         '<strong>' + esc($('#checkoutName').value.trim()) + '</strong>' +
         '<span>' + esc($('#checkoutPhone').value.trim()) + '</span>' +
-        '<span>' + esc([$('#checkoutAddress').value.trim(), regionText].filter(Boolean).join(', ')) + '</span>' +
+        ($('#checkoutEmail') ? '<span>' + esc($('#checkoutEmail').value.trim()) + '</span>' : '') +
+        '<span>' + esc(where) + '</span>' +
         (notes ? '<span class="co-done-note">Rider: ' + esc(notes) + '</span>' : '');
     };
 
@@ -238,7 +463,8 @@
     });
 
     // If the server sent the shopper back with a payment-step error, open payment again.
-    const cameBackFromPayment = $('#momoNumber').value !== '' && $('#checkoutAddress').value !== '';
+    const momoField = $('#momoNumber');
+    const cameBackFromPayment = !!momoField && momoField.value !== '' && (isPickup() || $('#checkoutAddress').value !== '');
     showPayment(cameBackFromPayment && (!window.cyValidate || window.cyValidate(checkoutForm, 1)), false);
   }
 
@@ -252,6 +478,31 @@
     };
     $$('input[name="size_mode"]', customForm).forEach((radio) => radio.addEventListener('change', showMode));
     showMode();
+
+    // Set prices: shop price + extras for a new colour, a size we don't stock, or made to measure (same sums as the server).
+    const priceBox = $('#crPrice');
+    if (priceBox) {
+      const d = customForm.dataset;
+      const fmt = (n) => d.currency + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const line = (key, on) => { $('[data-price-line="' + key + '"]', priceBox).hidden = !on; return on ? parseFloat(d['price' + key[0].toUpperCase() + key.slice(1)]) : 0; };
+      const updatePrice = () => {
+        const mode = ($('input[name="size_mode"]:checked', customForm) || {}).value || 'standard';
+        const colour = ($('input[name="colour"]:checked', customForm) || $('input[name="colour"]', customForm) || {}).value || '';
+        const sizeInput = $('input[name="size"]:checked', customForm);
+        const newSize = mode === 'standard' && !!sizeInput && !!sizeInput.closest('.cr-size.is-new');
+        if (newSize) $('[data-price-size-name]', priceBox).textContent = sizeInput.value;
+        const unit = parseFloat(d.priceBase) + line('colour', colour !== '') + line('measure', mode === 'measure') + line('size', newSize);
+        const qtyInput = $('#crQty');
+        const qty = Math.min(Math.max(parseInt(qtyInput && qtyInput.value, 10) || 1, 1), parseInt(qtyInput ? qtyInput.max : '1', 10) || 1);
+        $('[data-price-total]', priceBox).textContent = fmt(unit * qty);
+        const qtyNote = $('[data-price-qty]', priceBox);
+        qtyNote.hidden = qty < 2;
+        qtyNote.textContent = qty + ' × ' + fmt(unit);
+      };
+      customForm.addEventListener('change', updatePrice);
+      customForm.addEventListener('input', updatePrice);
+      updatePrice();
+    }
   }
 
   // ---------- Admin: selects that apply straight away (dashboard period) ----------
@@ -378,6 +629,106 @@
     });
   });
 
+  // ---------- Header: Shop menu ----------
+  // Mouse: opens on hover (CSS). Touch: the first tap opens it, a second tap follows the link.
+  // Keyboard: opens on focus (CSS); Escape closes it. aria-expanded follows the panel.
+  const mega = $('[data-mega]');
+  if (mega) {
+    const megaLink = $('[data-mega-link]', mega);
+    const setOpen = (open) => {
+      mega.classList.toggle('is-open', open);
+      megaLink.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    mega.addEventListener('mouseenter', () => megaLink.setAttribute('aria-expanded', 'true'));
+    mega.addEventListener('mouseleave', () => { if (!mega.classList.contains('is-open')) megaLink.setAttribute('aria-expanded', 'false'); });
+    megaLink.addEventListener('click', (ev) => {
+      const touch = window.matchMedia('(hover: none)').matches;
+      if (touch && !mega.classList.contains('is-open')) {
+        ev.preventDefault();
+        setOpen(true);
+      }
+    });
+    document.addEventListener('click', (ev) => { if (!mega.contains(ev.target)) setOpen(false); });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && (mega.classList.contains('is-open') || mega.contains(document.activeElement))) {
+        setOpen(false);
+        megaLink.focus();
+        megaLink.blur();
+      }
+    });
+  }
+
+  // ---------- Admin collections: choosing the pieces ----------
+  const picker = $('[data-pick]');
+  if (picker) {
+    const items = Array.from(picker.querySelectorAll('[data-pick-item]'));
+    const search = $('[data-pick-search]');
+    const onlyChosen = $('[data-pick-only]');
+    const count = $('[data-pick-count]');
+    const refresh = () => {
+      const q = (search.value || '').trim().toLowerCase();
+      let chosen = 0;
+      items.forEach((item) => {
+        const on = item.querySelector('input').checked;
+        if (on) chosen++;
+        item.classList.toggle('is-on', on);
+        item.hidden = (q !== '' && !item.dataset.name.includes(q)) || (onlyChosen.checked && !on);
+      });
+      count.textContent = chosen + ' chosen';
+    };
+    picker.addEventListener('change', refresh);
+    search.addEventListener('input', refresh);
+    // Enter in the search box shouldn't submit the whole form
+    search.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); });
+    onlyChosen.addEventListener('change', refresh);
+    refresh();
+  }
+
+  // ---------- Admin product form: "More photos" ----------
+  // Saved photos toggle "remove" when clicked; newly chosen files show as previews before saving.
+  const gallery = $('[data-gallery]');
+  if (gallery) {
+    const grid = $('[data-gallery-grid]', gallery);
+    const addTile = $('[data-gallery-add]', gallery);
+    const input = $('#extraImagesInput');
+    const note = $('[data-gallery-note]', gallery);
+    const max = parseInt(gallery.dataset.max, 10) || 6;
+    const refresh = () => {
+      const keeping = gallery.querySelectorAll('.pf-gallery-remove:not(:checked)').length;
+      const chosen = input.files ? input.files.length : 0;
+      const left = max - keeping - chosen;
+      note.textContent = chosen
+        ? chosen + ' new photo' + (chosen === 1 ? '' : 's') + ' will be added when you save' + (left < 0 ? ' (too many: ' + (max - keeping) + ' allowed)' : '') + '.'
+        : (left > 0 ? left + ' more photo' + (left === 1 ? '' : 's') + ' can be added.' : 'Remove a photo to add another.');
+      addTile.classList.toggle('is-full', keeping >= max && chosen === 0);
+    };
+    gallery.querySelectorAll('.pf-gallery-remove').forEach((box) => {
+      box.addEventListener('change', () => {
+        box.closest('.pf-gallery-item').classList.toggle('is-removing', box.checked);
+        refresh();
+      });
+    });
+    input.addEventListener('change', () => {
+      grid.querySelectorAll('[data-gallery-new]').forEach((tile) => tile.parentNode.removeChild(tile));
+      Array.from(input.files || []).forEach((file) => {
+        if (!file.type.startsWith('image/')) return;
+        const tile = document.createElement('div');
+        tile.className = 'pf-gallery-item is-new';
+        tile.setAttribute('data-gallery-new', '');
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = '';
+        const tag = document.createElement('span');
+        tag.className = 'pf-gallery-tag';
+        tag.textContent = 'New';
+        tile.append(img, tag);
+        grid.insertBefore(tile, addTile);
+      });
+      refresh();
+    });
+    refresh();
+  }
+
   // ---------- Gift box builder ----------
   // Adding, removing, resizing and starting over are sent in the background: the server saves the step,
   // we fetch the updated page and swap in just the parts that changed, so the shopper stays where they are.
@@ -443,7 +794,7 @@
           if (btn && freshBtn) btn.replaceWith(freshBtn);
         });
       } else {
-        // Moving between "choose a box" and "fill it": the layout itself changes, so swap the whole page.
+        // The page moved to another step: the layout itself changes, so swap the whole page.
         giftPage.innerHTML = freshPage.innerHTML;
         window.scrollTo({ top: giftPage.offsetTop - 20, behavior: reduceMotion ? 'auto' : 'smooth' });
       }
@@ -511,6 +862,7 @@
   }
   function paintHeaderHeart(count) {
     $$('.header-wishlist-link i').forEach((i) => { i.className = count > 0 ? 'ri-heart-fill' : 'ri-heart-line'; });
+    $$('.js-wishlist-count').forEach((el) => { el.textContent = count; el.hidden = count < 1; });
   }
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('form.js-wishlist-form');
@@ -528,6 +880,12 @@
         credentials: 'same-origin',
       });
       const data = await res.json();
+      if (data.login && data.url) {
+        // Guests sign in first; the piece is saved for them after they do.
+        paintWishlist(form, wasOn);
+        window.location.href = data.url;
+        return;
+      }
       if (!data.ok) throw new Error(data.message);
       paintWishlist(form, data.added);
       paintHeaderHeart(data.count);
@@ -540,13 +898,155 @@
     }
   });
 
-  // ---------- Admin Settings: Christmas main switch ----------
+  // ---------- Bag: "Remove" asks whether to remove the piece or move it to the wishlist ----------
+  // Both the Remove link and "-" at quantity 1 open the dialog. Without <dialog> support (or JavaScript)
+  // the original form is sent as it is and the piece is simply removed.
+  const bagDialog = $('#bagRemoveDialog');
+  if (bagDialog && typeof bagDialog.showModal === 'function') {
+    const moveBtn = $('#bagRemoveMove');
+    const hint = $('#bagRemoveHint');
+    document.addEventListener('submit', (e) => {
+      const form = e.target.closest('form.js-bag-remove');
+      if (!form) return;
+      e.preventDefault();
+      const wished = form.dataset.wished === '1';
+      $('#bagRemoveId').value = form.dataset.cartId;
+      $('#bagRemoveName').textContent = form.dataset.title;
+      $('#bagRemoveImg').src = form.dataset.img;
+      // Already saved (or a guest, who has no wishlist): there is nothing to move, so offer just Remove.
+      const guest = bagDialog.dataset.guest === '1';
+      moveBtn.hidden = wished || guest;
+      hint.hidden = guest;
+      hint.textContent = wished
+        ? "It's already in your wishlist, so you can find it again later."
+        : 'Not ready to buy? Move it to your wishlist and find it again later.';
+      bagDialog.showModal();
+    });
+    // Which button was pressed goes in a hidden field (a disabled "Please wait" button wouldn't send its own value).
+    $$('[data-move]', bagDialog).forEach((btn) => btn.addEventListener('click', () => { $('#bagRemoveMoveField').value = btn.dataset.move; }));
+    bind('#bagRemoveCancel', () => bagDialog.close());
+    // Clicking the dimmed area outside the card closes it too.
+    bagDialog.addEventListener('click', (e) => { if (e.target === bagDialog) bagDialog.close(); });
+  }
+
+  // ---------- Admin Stock sheet ----------
+  // Totals follow as you type, changed cells are marked, Enter moves down a row, and only changed cells are sent.
+  const stockForm = $('#stockSheetForm');
+  if (stockForm && $('.stk-table', stockForm)) {
+    const low = parseInt(stockForm.dataset.low, 10) || 0;
+    const inputs = $$('.stk-input', stockForm);
+    const dirtyNote = $('#stkDirty');
+    const num = (input) => (/^\d+$/.test(input.value.trim()) ? parseInt(input.value, 10) : 0);
+    const changed = () => inputs.filter((i) => i.value.trim() !== i.dataset.orig);
+
+    const recount = () => {
+      const grandCols = {};
+      let grand = 0;
+      $$('.stk-cat', stockForm).forEach((tbody) => {
+        const cols = {};
+        let catTotal = 0;
+        $$('.stk-row', tbody).forEach((row) => {
+          let rowTotal = 0;
+          $$('.stk-input', row).forEach((i) => {
+            const n = num(i);
+            rowTotal += n;
+            cols[i.dataset.size] = (cols[i.dataset.size] || 0) + n;
+          });
+          $('[data-stk-row-total]', row).textContent = rowTotal;
+          catTotal += rowTotal;
+        });
+        $$('[data-stk-col]', tbody).forEach((td) => {
+          const size = td.dataset.stkCol;
+          td.textContent = cols[size] || 0;
+          grandCols[size] = (grandCols[size] || 0) + (cols[size] || 0);
+        });
+        $('[data-stk-cat-total]', tbody).textContent = catTotal;
+        grand += catTotal;
+      });
+      $$('[data-stk-grand-col]', stockForm).forEach((td) => { td.textContent = grandCols[td.dataset.stkGrandCol] || 0; });
+      $$('[data-stk-grand]', stockForm).forEach((el) => { el.textContent = grand; });
+      const n = changed().length;
+      dirtyNote.textContent = n ? n + ' unsaved change' + (n === 1 ? '' : 's') : 'No changes yet';
+      dirtyNote.classList.toggle('is-dirty', n > 0);
+    };
+
+    const mark = (input) => {
+      const v = input.value.trim();
+      const bad = !/^\d{1,5}$/.test(v);
+      input.classList.toggle('is-changed', v !== input.dataset.orig);
+      input.classList.toggle('has-error', bad);
+      input.classList.toggle('is-out', !bad && parseInt(v, 10) === 0);
+      input.classList.toggle('is-low', !bad && parseInt(v, 10) > 0 && parseInt(v, 10) < low);
+    };
+
+    inputs.forEach((input) => {
+      input.addEventListener('input', () => { mark(input); recount(); });
+      input.addEventListener('focus', () => input.select());
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        // Down to the same size on the next visible row (Shift+Enter goes up).
+        const same = inputs.filter((i) => i.dataset.size === input.dataset.size && i.closest('tr').offsetParent !== null);
+        const next = same[same.indexOf(input) + (e.shiftKey ? -1 : 1)];
+        if (next) next.focus();
+      });
+    });
+
+    // Find a product / only pieces running low.
+    const search = $('#stkSearch');
+    const lowOnly = $('#stkLowOnly');
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      $$('.stk-cat', stockForm).forEach((tbody) => {
+        let shown = 0;
+        $$('.stk-row', tbody).forEach((row) => {
+          const isLow = $$('.stk-input', row).some((i) => num(i) < low);
+          const show = (!q || row.dataset.name.includes(q)) && (!lowOnly.checked || isLow);
+          row.hidden = !show;
+          if (show) shown++;
+        });
+        tbody.hidden = shown === 0;
+      });
+    };
+    search.addEventListener('input', filter);
+    lowOnly.addEventListener('change', filter);
+    if (lowOnly.checked) filter();
+
+    let saving = false;
+    stockForm.addEventListener('submit', (e) => {
+      const todo = changed();
+      if (!todo.length) {
+        e.preventDefault();
+        showToast('No changes to save yet.', 'info');
+        return;
+      }
+      const bad = todo.find((i) => !/^\d{1,5}$/.test(i.value.trim()));
+      if (bad) {
+        e.preventDefault();
+        bad.closest('tr').hidden = false;
+        bad.closest('tbody').hidden = false;
+        bad.focus();
+        showToast('Stock must be a whole number (0 or more).', 'error');
+        return;
+      }
+      // Send only the changed cells.
+      inputs.forEach((i) => { if (!todo.includes(i)) i.disabled = true; });
+      saving = true;
+    });
+    window.addEventListener('pageshow', () => { inputs.forEach((i) => { i.disabled = false; }); saving = false; });
+    window.addEventListener('beforeunload', (e) => {
+      if (!saving && changed().length) { e.preventDefault(); e.returnValue = ''; }
+    });
+  }
+
+  // ---------- Admin Settings: on/off switches (each label follows its own switch) ----------
+  $$('.set-switch input[type="checkbox"]').forEach((input) => {
+    const label = $('.set-switch-label', input.closest('.set-switch'));
+    input.addEventListener('change', () => { label.textContent = input.checked ? 'On' : 'Off'; });
+  });
   const festiveOn = $('#festiveOn');
   if (festiveOn) {
-    const sync = () => {
-      $('.set-switch-label').textContent = festiveOn.checked ? 'On' : 'Off';
-      $('#festiveParts').classList.toggle('is-off', !festiveOn.checked);
-    };
+    const sync = () => $('#festiveParts').classList.toggle('is-off', !festiveOn.checked);
     festiveOn.addEventListener('change', sync);
     sync();
   }
@@ -599,7 +1099,8 @@
         if (!data.ok) throw new Error(data.message);
         if (data.moved) { window.location.href = data.reload; return; }
         $('.catx-field.is-low', form)?.classList.remove('is-low');
-        if (data.low) $('input[name="stock"]', form).closest('.catx-field').classList.add('is-low');
+        const stockField = $('input[name="stock"]', form)?.closest('.catx-field') || $('.catx-field--sizes', form);
+        if (data.low && stockField) stockField.classList.add('is-low');
         remember(form);
         markDirty(form);
         form.classList.add('is-saved');

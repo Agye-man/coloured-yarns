@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/../classes/OrderClass.php';
 require_once __DIR__ . '/../classes/CartClass.php';
-require_once __DIR__ . '/../classes/ProductClass.php';
+require_once __DIR__ . '/../classes/CustomerClass.php';
 require_once __DIR__ . '/CartController.php';
 require_once __DIR__ . '/CustomOrderController.php';
+require_once __DIR__ . '/PaystackController.php';
 
 /**
  * Controller: checkout and order management.
@@ -19,6 +20,16 @@ class OrderController
         'cancelled'  => [],
     ];
 
+    /** The statuses this order may move to next. Pickup orders skip "dispatched": ready, then collected. */
+    public static function nextStatuses(array $order): array
+    {
+        $next = self::NEXT_STATUSES[$order['order_status']] ?? [];
+        if (is_pickup($order) && $order['order_status'] === 'confirmed') {
+            $next = ['delivered', 'cancelled'];
+        }
+        return $next;
+    }
+
     private OrderClass $orders;
     private CartClass $cart;
 
@@ -31,7 +42,7 @@ class OrderController
     /**
      * Check the checkout form and create the order from the cart.
      * Totals are always worked out here on the server, never taken from the browser.
-     * $d keys: name, phone, region, address, notes, payment_method, momo_provider, momo_number
+     * $d keys: name, phone, email (guests only), region, address, notes, payment_method, momo_provider, momo_number
      * $boxId > 0 orders just that gift box; $customId > 0 pays for that quoted custom order; otherwise the whole bag.
      * @return array{success:bool, error?:string, order_ref?:string}
      */
@@ -61,19 +72,37 @@ class OrderController
         if (mb_strlen($d['name']) < 2) {
             return ['success' => false, 'error' => 'Please enter your full name.'];
         }
+        if (!valid_person_name($d['name'])) {
+            return ['success' => false, 'error' => 'Your name can only have letters, spaces, hyphens and apostrophes.'];
+        }
         if (!preg_match('/^[0-9+\-\s]{7,15}$/', $d['phone'])) {
             return ['success' => false, 'error' => 'Please enter a valid phone number.'];
         }
-        if (!array_key_exists($d['region'], DELIVERY_REGIONS)) {
-            return ['success' => false, 'error' => 'Please choose your region or city.'];
+        // Order emails go to the account's email for members, and to the email typed at checkout for guests.
+        if ($customerId !== null) {
+            $d['email'] = (string) ((new CustomerClass())->getCustomerById($customerId)['customer_email'] ?? '');
+        } elseif (!filter_var($d['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'Please enter a valid email address, so we can send your receipt.'];
         }
-        if (mb_strlen($d['address']) < 5) {
-            return ['success' => false, 'error' => 'Please enter your delivery address.'];
+        if (($d['fulfilment'] ?? 'delivery') === 'pickup') {
+            // Collected from the shop: no delivery fee, and the shop is the address.
+            $zone = ['zone_name' => PICKUP_REGION, 'fee' => 0];
+            $d['region'] = PICKUP_REGION;
+            $d['address'] = SHOP_LOCATION;
+            $d['notes'] = '';
+        } else {
+            $zone = StoreListsController::zone($d['region']);
+            if ($zone === null) {
+                return ['success' => false, 'error' => 'Please choose your delivery location.'];
+            }
+            if (mb_strlen($d['address']) < 5) {
+                return ['success' => false, 'error' => 'Please enter your delivery address.'];
+            }
         }
         if (!in_array($d['payment_method'], ['momo', 'card'], true)) {
             return ['success' => false, 'error' => 'Please choose a payment method.'];
         }
-        if ($d['payment_method'] === 'momo') {
+        if ($d['payment_method'] === 'momo' && !PaystackController::enabled()) {
             if (!array_key_exists($d['momo_provider'], MOMO_PROVIDERS)) {
                 return ['success' => false, 'error' => 'Please choose your Mobile Money network.'];
             }
@@ -91,12 +120,13 @@ class OrderController
                 return ['success' => false, 'error' => 'Your ' . $box['name'] . ' is missing a piece that is no longer available. Please remove it and build it again.'];
             }
         }
-        $fee = CartController::deliveryFee($bag['items_subtotal']);
+        $fee = (float) CartController::deliveryFee($bag['items_subtotal'], $zone);
 
         try {
             $result = $this->orders->createOrder([
                 'ship_name'      => $d['name'],
                 'ship_phone'     => $d['phone'],
+                'contact_email'  => $d['email'] !== '' ? $d['email'] : null,
                 'ship_region'    => $d['region'],
                 'ship_address'   => $d['address'],
                 'ship_notes'     => $d['notes'],
@@ -112,6 +142,36 @@ class OrderController
             return ['success' => false, 'error' => $e->getMessage()];
         }
         return ['success' => true, 'order_ref' => $result['order_ref']];
+    }
+
+    /**
+     * Who may see an order, pay for it or cancel it: the shopper who just placed it (same session),
+     * the signed-in account owner, or anyone who opened the private link from the order emails
+     * (remembered in the session by rememberLinkAccess()).
+     */
+    public static function canAccess(array $order): bool
+    {
+        $ref = (string) $order['order_ref'];
+        return ($_SESSION['last_order_ref'] ?? '') === $ref
+            || in_array($ref, $_SESSION['order_access'] ?? [], true)
+            || (is_logged_in() && $order['customer_id'] !== null && (int) $order['customer_id'] === current_customer_id());
+    }
+
+    /** A cancelled order the customer paid for, whose money has not gone back yet (or whose refund failed). */
+    public static function refundDue(array $order): bool
+    {
+        return $order['order_status'] === 'cancelled' && ($order['payment_status'] ?? '') === 'paid'
+            && in_array($order['refund_status'] ?? 'none', ['none', 'failed'], true);
+    }
+
+    /** ?t= from an order email: if it matches the order's key, let this session open the order. */
+    public static function rememberLinkAccess(array $order, string $token): void
+    {
+        if ($token !== '' && !empty($order['access_token']) && hash_equals((string) $order['access_token'], $token)) {
+            $refs = $_SESSION['order_access'] ?? [];
+            $refs[] = (string) $order['order_ref'];
+            $_SESSION['order_access'] = array_slice(array_values(array_unique($refs)), -20);
+        }
     }
 
     public function getOrderByRef(string $ref): ?array
@@ -205,18 +265,10 @@ class OrderController
         return $this->orders->getAllOrders($status, $search);
     }
 
+    /** [status => count] for every status, plus 'all', and 'refund' (cancelled after paying, refund not done yet). */
     public function countByStatus(): array
     {
-        return $this->orders->countByStatus();
-    }
-
-    public function getDashboardStats(): array
-    {
-        $counts = $this->orders->countByStatus();
-        return [
-            'revenue_today'  => $this->orders->revenueLast24Hours(),
-            'pending_orders' => $counts['pending'],
-        ];
+        return $this->orders->countByStatus() + ['refund' => $this->orders->countRefundsDue()];
     }
 
     /** Customers may cancel their own order until it is dispatched. */
@@ -251,7 +303,7 @@ class OrderController
         if ($order === null) {
             return ['success' => false, 'error' => 'Order not found.'];
         }
-        $allowed = self::NEXT_STATUSES[$order['order_status']] ?? [];
+        $allowed = self::nextStatuses($order);
         if (!in_array($newStatus, $allowed, true)) {
             return ['success' => false, 'error' => 'An order that is ' . $order['order_status'] . ' cannot be moved to ' . $newStatus . '.'];
         }

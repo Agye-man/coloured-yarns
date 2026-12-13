@@ -1,7 +1,7 @@
 # Coloured Yarns and More: feature status
 
 PHP 8 MVC + MySQL version of the original Vite site (Downloads/CY).
-Database: `colouredyarns` (`database/colouredyarns.sql`). Site: http://localhost/colouredyarns./
+Database: `colouredyarns` (`database/colouredyarns.sql`). Site: http://localhost/colouredyarns/
 Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
 
 ## 1. Features we have now (converted from the Vite site)

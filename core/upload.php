@@ -46,6 +46,58 @@ function save_uploaded_image(string $field, string $folder): array
     return ['ok' => true, 'file' => $name];
 }
 
+/**
+ * Save several images sent from one <input type="file" name="field[]" multiple>.
+ * Returns ['ok' => true, 'files' => [...]] or ['ok' => false, 'error' => 'message']. When one
+ * image fails, the ones already saved from this field are deleted again.
+ */
+function save_uploaded_images(string $field, string $folder, int $max): array
+{
+    $upload = $_FILES[$field] ?? null;
+    if (!$upload || !is_array($upload['name'] ?? null)) {
+        return ['ok' => true, 'files' => []];
+    }
+    $sent = [];
+    foreach (array_keys($upload['name']) as $i) {
+        if (($upload['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $sent[] = $i;
+        }
+    }
+    if (count($sent) > $max) {
+        return ['ok' => false, 'error' => $max > 0 ? 'You can add ' . $max . ' more photo' . ($max === 1 ? '' : 's') . ' to this product.' : 'This product already has the most extra photos allowed. Remove one first.'];
+    }
+    $saved = [];
+    foreach ($sent as $i) {
+        $_FILES['__one'] = [
+            'name' => $upload['name'][$i], 'type' => $upload['type'][$i], 'tmp_name' => $upload['tmp_name'][$i],
+            'error' => $upload['error'][$i], 'size' => $upload['size'][$i],
+        ];
+        $one = save_uploaded_image('__one', $folder);
+        unset($_FILES['__one']);
+        if (!$one['ok']) {
+            foreach ($saved as $file) {
+                delete_uploaded_image($file, $folder);
+            }
+            return ['ok' => false, 'error' => $one['error']];
+        }
+        $saved[] = $one['file'];
+    }
+    return ['ok' => true, 'files' => $saved];
+}
+
+/**
+ * When a submit is bigger than the server's post_max_size, PHP drops the whole form ($_POST and
+ * $_FILES are empty). Call this before verify_csrf() so the admin gets a clear message instead
+ * of "session expired".
+ */
+function reject_oversized_upload(): void
+{
+    if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        flash('error', 'Those photos were too large to send together (the server takes ' . ini_get('post_max_size') . ' at once). Nothing was saved. Try fewer photos at a time.');
+        redirect_back();
+    }
+}
+
 /** Delete an uploaded image file if it exists (used when an image is replaced). */
 function delete_uploaded_image(?string $file, string $folder): void
 {

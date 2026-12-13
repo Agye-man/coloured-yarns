@@ -39,9 +39,12 @@ require __DIR__ . '/layout/header.php';
         </div>
         <small class="field-error" data-for="loginPassword"></small>
       </div>
+      <a class="auth-forgot" href="<?= url('views/forgot_password.php') ?>">Forgot password?</a>
 
       <button type="submit" class="auth-submit">Log In</button>
     </form>
+
+    <?php require __DIR__ . '/layout/google_button.php'; ?>
 
     <p class="auth-switch">Don't have an account? <a href="<?= url('views/register.php') ?>">Sign up</a></p>
   </div>

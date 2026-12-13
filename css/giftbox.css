@@ -16,11 +16,6 @@
 /* ---- Intro + steps ---- */
 .gb-top { padding-top: 30px; }
 .gb-intro { max-width: 640px; margin: 28px 0 26px; }
-.gb-title {
-  font-family: var(--font-heading); font-weight: 600; font-size: 2rem;
-  letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; color: var(--text-dark);
-}
-.gb-lead { font-size: 0.95rem; line-height: 1.6; color: var(--text-muted); margin: 0; }
 
 .gb-steps {
   display: flex; align-items: center; gap: 16px; list-style: none; margin: 0 0 34px; padding: 0 0 18px;
@@ -191,35 +186,6 @@
 .gb-photo-stage.is-closed .gb-tag { transform: rotate(-3deg); opacity: 1; }
 .gb-instant .gb-lid, .gb-instant .gb-tag { transition: none !important; }
 
-/* ---- Step 1: size cards ---- */
-.gb-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.gb-size-card { margin: 0; }
-.gb-size-btn {
-  width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 0 0 30px;
-  background: var(--bg-secondary); border: 1px solid var(--border-light);
-  font-family: var(--font-body); color: var(--text-dark); cursor: pointer; overflow: hidden;
-  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
-}
-.gb-size-btn:hover, .gb-size-btn:focus-visible {
-  border-color: var(--text-dark);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px -20px rgba(0, 0, 0, 0.35);
-  outline: none;
-}
-.gb-photo-stage.gb-mini { --z: 1.45; width: 100%; margin-bottom: 22px; background: #e9e0d0; }
-.gb-mini .gb-grid { gap: 5px; padding: 3px; }
-.gb-mini .gb-slot { border-radius: 4px; }
-.gb-size-name { font-family: var(--gb-serif); font-size: 1.5rem; font-weight: 500; }
-.gb-size-meta { font-size: 0.85rem; color: var(--text-muted); }
-.gb-size-cta {
-  margin-top: 14px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  display: inline-flex; align-items: center; gap: 6px;
-  border-bottom: 1px solid var(--text-dark); padding-bottom: 3px;
-}
-.gb-sizes-note { margin-top: 22px; font-size: 0.85rem; color: var(--text-muted); }
-
 /* ---- Steps 2-3 layout: products left, box right ---- */
 .gb-layout {
   display: grid;
@@ -293,13 +259,6 @@
 }
 .gb-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
 .gb-count { margin: 6px 0 0; font-size: 0.82rem; color: var(--text-muted); }
-.gb-size-switch { display: flex; gap: 6px; }
-.gb-size-pill {
-  width: 32px; height: 32px; border: 1px solid #d6d6d6; background: #fff;
-  font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; color: var(--text-dark); cursor: pointer;
-}
-.gb-size-pill.active { background: var(--text-dark); border-color: var(--text-dark); color: #fff; }
-.gb-size-pill:disabled { color: var(--text-light); cursor: not-allowed; }
 
 .gb-panel .gb-photo-stage { margin: 0 -24px 20px; }
 
@@ -370,7 +329,6 @@
   font-size: 0.95rem; font-weight: 600; color: var(--text-dark);
 }
 .gb-finish-total span { font-weight: 600; }
-.gb-back { align-self: center; margin-top: 16px; display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---- Piece list + totals ---- */
 .gb-list-head {
@@ -412,19 +370,16 @@
 .gb-totals .gb-total { padding-top: 10px; font-weight: 600; font-size: 0.95rem; }
 .gb-totals .gb-total dt { color: var(--text-dark); }
 
-
 .gb-hint {
   display: flex; align-items: center; gap: 8px; margin: 16px 0 0;
   padding: 12px 14px; background: #fff; border: 1px dashed #d3c4ab;
   font-size: 0.84rem; color: var(--text-muted);
 }
 .gb-hint i { font-size: 1.1rem; color: var(--accent-terracotta); }
-.gb-panel-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-light); text-align: center; }
 
 /* While a step is being saved in the background */
 .gb-page.is-busy .gb-add-btn,
 .gb-page.is-busy .gb-slot-remove,
-.gb-page.is-busy .gb-size-pill,
 .gb-page.is-busy .gb-clear-btn { pointer-events: none; }
 .gb-page.is-busy .gb-panel { opacity: 0.85; transition: opacity .15s ease; }
 
@@ -466,13 +421,11 @@
   .gb-finish-total strong { font-size: 1.05rem; }
   .gb-finish-bar .gb-close-btn { flex: 1; margin-top: 0; height: 48px; font-size: 0.78rem; letter-spacing: 0.06em; }
   .gb-panel .gb-photo-stage { max-width: 520px; margin-left: auto; margin-right: auto; }
-  .gb-sizes { grid-template-columns: 1fr; max-width: 420px; }
 }
 @media (max-width: 768px) {
   .gb-finish-bar { margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
 }
 @media (max-width: 560px) {
-  .gb-title { font-size: 1.5rem; }
   .gb-steps { gap: 8px; }
   .gb-step, .gb-step-link { font-size: 0.64rem; gap: 6px; letter-spacing: 0.03em; white-space: normal; }
   .gb-step-line { flex-basis: 14px; }
@@ -493,5 +446,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gb-lid, .gb-tag, .gb-slot.is-new .gb-card, .gb-size-btn { transition: none; animation: none; }
+  .gb-lid, .gb-tag, .gb-slot.is-new .gb-card { transition: none; animation: none; }
 }
+
+/* The box size follows the number of pieces: Small / Medium / Large, the current one marked. */
+.gb-size-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 16px; }
+.gb-size-scale .inline-form { margin: 0; }
+.gb-size-opt {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px;
+  border: 1px solid var(--border-light); background: #fff; color: var(--text-muted); text-align: center;
+  font-family: var(--font-body); cursor: pointer;
+}
+.gb-size-opt:hover:not(:disabled) { border-color: var(--text-dark); color: var(--text-dark); }
+.gb-size-opt strong { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.gb-size-opt span { font-size: 0.72rem; }
+.gb-size-opt.is-current { border-color: var(--text-dark); background: var(--text-dark); color: #fff; }
+.gb-size-opt:disabled { opacity: 0.4; cursor: not-allowed; }
+.gb-page.is-busy .gb-size-opt { pointer-events: none; }

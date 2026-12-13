@@ -1,0 +1,137 @@
+/* Home page (views/home.php). */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap');
+
+/* ---------- Hero: real garments standing on the shop's name ---------- */
+.hm-hero { background: var(--bg-secondary); padding: 44px 0 56px; overflow: hidden; }
+.hm-hero-inner { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hm-kicker {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent-terracotta);
+}
+.hm-stage { width: 100%; margin-top: 22px; }
+.hm-garments {
+  display: flex; justify-content: center; align-items: flex-end;   /* no z-index here: it would isolate the blend */
+  max-width: 1180px; margin: 0 auto;
+}
+/* No position / z-index on the link: either would isolate the blend and bring back the white boxes. */
+.hm-garment { display: block; width: 21%; max-width: 250px; margin: 0 -1.4%; }
+.hm-garment img {
+  position: relative; z-index: 1;
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain;
+  mix-blend-mode: multiply;   /* the photos' white background disappears on the linen colour */
+  transition: transform .4s ease;
+}
+.hm-garment:hover img { transform: translateY(-6px); }
+/* The middle piece stands a little taller, like a shop window. */
+.hm-garment--3 { width: 24%; max-width: 285px; }
+
+.hm-wordmark {
+  position: relative; z-index: 0; margin: -0.22em 0 0;   /* tucks under the hems */
+  font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500; text-transform: uppercase;
+  font-size: clamp(2.3rem, 8.4vw, 8.6rem); line-height: 0.82; letter-spacing: 0.01em; white-space: nowrap;
+  color: var(--accent-terracotta);
+}
+.hm-hero-foot { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 34px; max-width: 620px; }
+.hm-lead { margin: 0; font-size: 1rem; line-height: 1.7; color: var(--text-muted); }
+.hm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hm-actions .btn { min-width: 190px; }
+
+/* ---------- Section heads ---------- */
+.hm-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 30px; }
+.hm-section-head .section-title { margin: 0; text-align: left; }
+.hm-more {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dark); text-decoration: none;
+}
+.hm-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- New in carousel: scrolls sideways, snaps to a card; arrows on desktop, swipe on phones ---------- */
+.hm-head-right { display: flex; align-items: center; gap: 22px; }
+.hm-arrows { display: flex; gap: 8px; }
+.hm-arrow {
+  width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--text-dark); border-radius: 50%; background: #fff; color: var(--text-dark); font-size: 1.05rem; cursor: pointer;
+  transition: background .2s, color .2s, opacity .2s;
+}
+.hm-arrow:hover:not(:disabled), .hm-arrow:focus-visible { background: var(--text-dark); color: #fff; }
+.hm-arrow:disabled { opacity: 0.25; cursor: default; }
+.hm-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 20px) / 4); gap: 20px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  scrollbar-width: none; padding-bottom: 4px;
+}
+.hm-track::-webkit-scrollbar { display: none; }
+.hm-track:focus-visible { outline: 2px solid var(--text-dark); outline-offset: 4px; }
+.hm-slide { scroll-snap-align: start; min-width: 0; }
+
+/* ---------- Collections: three garments from each, on linen ---------- */
+.hm-collections { background: #fff; padding-top: 0; }
+.hm-col-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.hm-col { display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.hm-col-pic {
+  display: flex; justify-content: center; align-items: flex-end; aspect-ratio: 4 / 3.4; padding: 18px 10px 0;
+  background: var(--bg-secondary); overflow: hidden;
+}
+.hm-col-pic img { width: 40%; margin: 0 -4%; aspect-ratio: 3 / 4; object-fit: contain; mix-blend-mode: multiply; transition: transform .4s ease; }
+.hm-col-pic img:nth-child(2) { width: 46%; position: relative; z-index: 1; }
+.hm-col-pic.has-cover { padding: 0; }
+.hm-col-pic.has-cover img { width: 100%; height: 100%; margin: 0; object-fit: cover; mix-blend-mode: normal; }
+.hm-col:hover .hm-col-pic img { transform: translateY(-4px); }
+.hm-col-name {
+  margin: 16px 0 4px; font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500;
+  font-size: 1.7rem; line-height: 1.1; text-transform: uppercase; color: var(--text-dark);
+}
+.hm-col-tagline { margin: 0 0 10px; font-size: 0.85rem; color: var(--text-muted); }
+.hm-col-count { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dark); }
+.hm-col:hover .hm-col-count { color: var(--accent-terracotta); }
+
+/* ---------- Visit us ---------- */
+.hm-visit { background: #fff; }
+.hm-visit-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; }
+.hm-visit-title {
+  margin: 12px 0 14px; font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500;
+  font-size: clamp(2rem, 3.4vw, 2.8rem); line-height: 1.1; color: var(--text-dark);
+}
+.hm-visit-lead { margin: 0 0 24px; font-size: 0.95rem; line-height: 1.7; color: var(--text-muted); }
+.hm-visit-list { margin: 0 0 28px; display: flex; flex-direction: column; gap: 14px; }
+.hm-visit-list div { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
+.hm-visit-list dt { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dark); }
+.hm-visit-list dt i { font-size: 1rem; color: var(--accent-terracotta); }
+.hm-visit-list dd { margin: 0; font-size: 0.92rem; color: var(--text-dark); }
+.hm-visit-list a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.hm-visit-actions { justify-content: flex-start; }
+.hm-visit-map { aspect-ratio: 4 / 3; background: var(--bg-secondary); overflow: hidden; }
+.hm-visit-map iframe { display: block; width: 100%; height: 100%; border: 0; filter: saturate(0.85); }
+
+@media (max-width: 1100px) {
+  .hm-track { grid-auto-columns: calc((100% - 2 * 16px) / 3); gap: 16px; }
+}
+@media (max-width: 900px) {
+  .hm-visit-inner { grid-template-columns: 1fr; gap: 32px; }
+  .hm-col-grid { grid-template-columns: 1fr 1fr; }
+  .hm-col-grid .hm-col:nth-child(3) { display: none; }
+}
+@media (max-width: 640px) {
+  .hm-hero { padding: 28px 0 40px; }
+  /* Three garments on a phone. */
+  .hm-garment { width: 36%; }
+  .hm-garment--3 { width: 40%; }
+  .hm-garment--4, .hm-garment--5 { display: none; }
+  .hm-garment--1 { order: 1; } .hm-garment--3 { order: 2; } .hm-garment--2 { order: 3; }
+  .hm-lead { font-size: 0.92rem; }
+  .hm-visit-inner { grid-template-columns: 1fr; gap: 28px; }
+  .hm-visit-list div { grid-template-columns: 1fr; gap: 4px; }
+  .hm-visit-actions .btn { flex: 1 1 100%; }
+  .hm-actions { width: 100%; }
+  .hm-actions .btn { flex: 1 1 100%; }
+  .hm-col-grid { grid-template-columns: 1fr; }
+  .hm-col-grid .hm-col:nth-child(3) { display: flex; }
+  .hm-section-head { margin-bottom: 20px; }
+  /* Phones: swipe; a bit of the next card peeks in so it's clear there's more. */
+  .hm-arrows { display: none; }
+  .hm-track { grid-auto-columns: 62%; gap: 12px; margin-right: -20px; padding-right: 20px; scroll-padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-track { scroll-behavior: auto; }
+  .hm-garment img, .hm-col-pic img { transition: none; }
+}
+

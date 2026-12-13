@@ -44,7 +44,7 @@ require __DIR__ . '/../layout/admin_header.php';
 
   <div class="dash-stats">
     <div class="dash-stat">
-      <div class="dash-stat-head"><span>Total Sales</span><i class="ri-line-chart-line" aria-hidden="true"></i></div>
+      <div class="dash-stat-head" title="Leaves out cancelled orders"><span>Total Sales</span><i class="ri-line-chart-line" aria-hidden="true"></i></div>
       <div class="dash-stat-value"><?= money($dash['sales']) ?></div>
       <?= stat_change($dash['sales_change'], $compare, 'No sales in this or the previous period') ?>
     </div>
@@ -57,7 +57,7 @@ require __DIR__ . '/../layout/admin_header.php';
       <div class="dash-stat-head"><span>Total Products</span><i class="ri-shopping-bag-3-line" aria-hidden="true"></i></div>
       <div class="dash-stat-value"><?= number_format($dash['products']) ?></div>
       <?php if ($dash['low_stock']): ?>
-        <span class="stat-change"><span class="is-down"><i class="ri-error-warning-line" aria-hidden="true"></i> <?= count($dash['low_stock']) ?></span> low on stock</span>
+        <span class="stat-change"><span class="is-down"><i class="ri-error-warning-line" aria-hidden="true"></i> <?= count($dash['low_stock']) ?></span> <?= count($dash['low_stock']) === 1 ? 'size' : 'sizes' ?> low on stock</span>
       <?php else: ?>
         <span class="stat-change"><span class="is-up"><i class="ri-check-line" aria-hidden="true"></i></span> All in stock</span>
       <?php endif; ?>
@@ -72,19 +72,18 @@ require __DIR__ . '/../layout/admin_header.php';
       <?php endif; ?>
     </a>
   </div>
-  <p class="dash-footnote">Sales and orders leave out cancelled orders.</p>
 
-  <?php if ($dash['pending'] || $dash['custom_new'] || $dash['low_stock']): ?>
+  <?php if ($dash['pending'] || $dash['refunds_due'] || $dash['custom_new']): ?>
     <div class="dash-attention">
       <span class="dash-attention-title">Needs attention</span>
       <?php if ($dash['pending']): ?>
         <a href="<?= url('views/admin/orders.php?status=pending') ?>"><i class="ri-time-line" aria-hidden="true"></i> <?= (int) $dash['pending'] ?> <?= $dash['pending'] === 1 ? 'order' : 'orders' ?> to confirm</a>
       <?php endif; ?>
+      <?php if ($dash['refunds_due']): ?>
+        <a href="<?= url('views/admin/orders.php?status=refund') ?>" class="is-urgent"><i class="ri-refund-2-line" aria-hidden="true"></i> <?= (int) $dash['refunds_due'] ?> <?= $dash['refunds_due'] === 1 ? 'refund' : 'refunds' ?> due</a>
+      <?php endif; ?>
       <?php if ($dash['custom_new']): ?>
         <a href="<?= url('views/admin/custom_orders.php?status=requested') ?>"><i class="ri-scissors-cut-line" aria-hidden="true"></i> <?= (int) $dash['custom_new'] ?> custom <?= $dash['custom_new'] === 1 ? 'request' : 'requests' ?> to quote</a>
-      <?php endif; ?>
-      <?php if ($dash['low_stock']): ?>
-        <a href="#lowStock"><i class="ri-error-warning-line" aria-hidden="true"></i> <?= count($dash['low_stock']) ?> low on stock</a>
       <?php endif; ?>
     </div>
   <?php endif; ?>
@@ -204,9 +203,9 @@ require __DIR__ . '/../layout/admin_header.php';
       </div>
       <div class="dash-table-wrap">
         <table class="dash-table">
-          <thead><tr><th>Product</th><th>Category</th><th class="num">In Stock</th><th class="num"><span class="visually-hidden">Action</span></th></tr></thead>
+          <thead><tr><th>Product</th><th>Size</th><th class="num">In Stock</th><th class="num"><span class="visually-hidden">Action</span></th></tr></thead>
           <tbody>
-            <?php foreach ($dash['low_stock'] as $p): ?>
+            <?php foreach (array_slice($dash['low_stock'], 0, 6) as $p): ?>
               <tr>
                 <td>
                   <div class="dash-product-cell">
@@ -214,14 +213,17 @@ require __DIR__ . '/../layout/admin_header.php';
                     <span><?= e($p['product_title']) ?></span>
                   </div>
                 </td>
-                <td><?= e($p['cat_name']) ?></td>
-                <td class="num"><span class="dash-status is-cancelled"><i class="ri-error-warning-line" aria-hidden="true"></i> <?= (int) $p['product_stock'] ?></span></td>
+                <td><?= e($p['size_label']) ?></td>
+                <td class="num"><span class="dash-status is-cancelled"><i class="ri-error-warning-line" aria-hidden="true"></i> <?= (int) $p['size_stock'] ?></span></td>
                 <td class="num"><a class="dash-card-link" href="<?= url('views/admin/product.php?edit_id=' . (int) $p['product_id']) ?>">Restock</a></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
         </table>
       </div>
+      <?php if (count($dash['low_stock']) > 6): ?>
+        <a class="dash-card-link dash-low-more" href="<?= url('views/admin/stock.php?low=1') ?>">+<?= count($dash['low_stock']) - 6 ?> more sizes &middot; open the stock sheet</a>
+      <?php endif; ?>
     </section>
   <?php endif; ?>
 </div>

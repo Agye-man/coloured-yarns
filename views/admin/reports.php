@@ -161,13 +161,12 @@ require __DIR__ . '/../layout/admin_header.php';
         <h2 class="dash-card-title">Download CSV</h2>
         <span class="dash-card-meta"><?= e($w['label']) ?></span>
       </div>
-      <p class="rep-downloads-lead">Opens in Excel, Google Sheets or Numbers. Each file covers the period chosen above.</p>
       <ul class="rep-files">
         <?php foreach (ReportsController::EXPORTS as $type => [$name, $hint]): ?>
           <li>
             <a class="rep-file" href="<?= url('actions/export_report_action.php?type=' . $type . '&' . $periodQuery) ?>" download>
               <i class="ri-file-excel-2-line" aria-hidden="true"></i>
-              <span><strong><?= e($name) ?></strong><small><?= e($hint) ?></small></span>
+              <span title="<?= e($hint) ?>"><strong><?= e($name) ?></strong></span>
               <i class="ri-download-2-line rep-file-dl" aria-hidden="true"></i>
             </a>
           </li>
@@ -194,19 +193,8 @@ require __DIR__ . '/../layout/admin_header.php';
       <?= report_bars($report['category'], 'pieces', 'piece', 'Nothing sold in this period.') ?>
     </section>
     <section class="dash-card">
-      <div class="dash-card-head"><h2 class="dash-card-title">How pieces were bought</h2><span class="dash-card-meta">Pieces only</span></div>
-      <?= report_bars($report['kind'], 'pieces', 'piece', 'Nothing sold in this period.') ?>
-    </section>
-  </div>
-
-  <div class="dash-row rep-row">
-    <section class="dash-card">
       <div class="dash-card-head"><h2 class="dash-card-title">Sales by region</h2><span class="dash-card-meta">Order totals</span></div>
       <?= report_bars($report['region'], 'orders', 'order', 'No orders in this period.') ?>
-    </section>
-    <section class="dash-card">
-      <div class="dash-card-head"><h2 class="dash-card-title">Payment method</h2><span class="dash-card-meta">Order totals</span></div>
-      <?= report_bars($report['payment'], 'orders', 'order', 'No orders in this period.') ?>
     </section>
   </div>
 

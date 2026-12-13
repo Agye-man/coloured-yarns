@@ -32,16 +32,16 @@
 .os-track { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
 .os-track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .os-track li::before {
-  content: ''; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: var(--os-line);
+  content: ''; position: absolute; top: 19px; right: 50%; width: 100%; height: 2px; background: var(--os-line);
 }
 .os-track li:first-child::before { display: none; }
 .os-track li.is-done::before, .os-track li.is-current::before { background: var(--text-dark); }
 .os-track-dot {
-  position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%;
+  position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: #fff; border: 2px solid rgba(26, 26, 26, 0.15); color: #fff; font-size: 0.9rem;
+  background: #fff; border: 2px solid rgba(26, 26, 26, 0.15); color: rgba(26, 26, 26, 0.35); font-size: 1.15rem;
 }
-.os-track li.is-done .os-track-dot, .os-track li.is-current .os-track-dot { background: var(--text-dark); border-color: var(--text-dark); }
+.os-track li.is-done .os-track-dot, .os-track li.is-current .os-track-dot { background: var(--text-dark); border-color: var(--text-dark); color: #fff; }
 .os-track li.is-current .os-track-dot { box-shadow: 0 0 0 4px rgba(26, 26, 26, 0.08); }
 .os-track-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
 .os-track li.is-done .os-track-label, .os-track li.is-current .os-track-label { color: var(--text-dark); }
@@ -110,6 +110,8 @@
 
 .os-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 32px; }
 .os-actions .btn { min-width: 220px; text-align: center; }
+.os-guest-note { margin: 0; font-size: 0.85rem; color: var(--text-light, #666); }
+.os-guest-note strong { color: var(--text-dark); font-weight: 600; }
 .os-link { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dark); text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 960px) {
@@ -125,3 +127,8 @@
   .os-actions .btn { width: 100%; }
   .os-actions { justify-content: center; }
 }
+
+/* Unpaid order (Paystack payment cancelled or failed): "Pay now" */
+.os-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+.os-pay .btn { display: inline-flex; align-items: center; gap: 8px; }
+.os-pay-note { font-size: 0.78rem; color: var(--text-muted); }

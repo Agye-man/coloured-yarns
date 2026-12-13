@@ -51,6 +51,8 @@ class TailorController
         $error = null;
         if (mb_strlen($data['name']) < 2) {
             $error = 'Please enter the tailor\'s name.';
+        } elseif (!valid_person_name($data['name'])) {
+            $error = 'The name can only have letters, spaces, hyphens and apostrophes.';
         } elseif (!preg_match('/^[0-9+\-\s]{7,20}$/', $data['phone'])) {
             $error = 'Please enter a valid phone number, e.g. 024 123 4567.';
         }

@@ -1,58 +1,44 @@
 <?php
 require_once __DIR__ . '/../core/core.php';
+require_once APP_ROOT . '/controllers/ProductController.php';
+require_once APP_ROOT . '/controllers/CollectionController.php';
 
 $pageTitle = 'Coloured Yarns and More | Handmade African Fashion & Accessories';
 $activeNav = 'home';
+$pageCss = ['css/home.css'];
 
-$heroSlides = [
-    ['image' => 'hero_ankara_luxe.png', 'subtitle' => 'NEW SEASON DESIGNS',        'title' => 'Urban Elegance:<br>Ankara Reimagined', 'button' => 'Shop the Collection'],
-    ['image' => 'hero_kente_luxe.png',  'subtitle' => 'TRADITION MEETS LUXURY',    'title' => 'Hand-Woven Bonwire Kente Blazers',     'button' => 'Explore Craftsmanship'],
-    ['image' => 'hero_linen_luxe.png',  'subtitle' => 'ORGANIC SUMMER COLLECTION', 'title' => 'Fluid Yoruba Linen Kaftans',           'button' => 'Shop Raw Linen'],
-];
+$productCtrl = new ProductController();
+$newest = array_values(array_filter($productCtrl->getProducts(['sort' => 'newest']), fn ($p) => (int) $p['product_stock'] > 0));
 
-$collections = [
-    ['title' => 'Osun Silk',      'image' => 'images/products/osun_silk_wrap_1.png', 'link' => 'views/all_products.php?type[]=1', 'desc' => 'Hand-painted metallic dyes on premium mulberry silk canvases.'],
-    ['title' => 'Kente Luxe',     'image' => 'images/hero/hero_kente_luxe.png',     'link' => 'views/all_products.php?type[]=2', 'desc' => 'Tailored cropped jackets loomed by master weavers in Bonwire.'],
-    ['title' => 'Organic Linen',  'image' => 'images/products/linen_kaftan_1.png',  'link' => 'views/search_results.php?q=linen',  'desc' => 'Minimalist, fluid kaftans adorned with hand-stitched embroidery.'],
-];
+// Hero: a row of real garments (their photos are on white, so they read as cut-outs), one per clothing
+// category where possible, newest first. Accessories are left out: a purse next to a maxi dress looks tiny.
+$heroPieces = [];
+$seenCats = [];
+foreach ($newest as $p) {
+    if ((int) $p['product_cat'] === ACCESSORIES_CAT_ID || isset($seenCats[$p['product_cat']])) {
+        continue;
+    }
+    $heroPieces[] = $p;
+    $seenCats[$p['product_cat']] = true;
+    if (count($heroPieces) === 5) {
+        break;
+    }
+}
+foreach ($newest as $p) {   // fewer than five categories: fill up with other clothing
+    if (count($heroPieces) >= 5) break;
+    if ((int) $p['product_cat'] !== ACCESSORIES_CAT_ID && !in_array($p, $heroPieces, true)) {
+        $heroPieces[] = $p;
+    }
+}
+
+$newIn = array_slice($newest, 0, 12);   // the New in carousel
+$collections = array_slice((new CollectionController())->forShop(), 0, 3);
 
 require __DIR__ . '/layout/header.php';
 ?>
 <div class="page-container active" id="homePage">
 
-  <section class="hero" id="heroSliderSection">
-    <div class="hero-slider" id="heroSliderContainer">
-      <?php foreach ($heroSlides as $i => $slide): ?>
-        <div class="hero-slide<?= $i === 0 ? ' active' : '' ?>" data-index="<?= $i ?>">
-          <div class="hero-bg" style="background-image: url('<?= url('images/hero/' . $slide['image']) ?>');"></div>
-          <div class="hero-overlay"></div>
-          <div class="hero-content-wrapper">
-            <span class="hero-subtitle"><?= e($slide['subtitle']) ?></span>
-            <h1 class="hero-title"><?= $slide['title'] /* fixed text with a line break, not user input */ ?></h1>
-            <div class="hero-actions">
-              <a href="<?= url('views/all_products.php') ?>" class="btn btn-primary"><?= e($slide['button']) ?></a>
-            </div>
-          </div>
-        </div>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="slider-nav">
-      <div class="nav-arrow" id="heroPrevBtn"><i class="ri-arrow-left-line"></i></div>
-      <div class="nav-arrow" id="heroNextBtn"><i class="ri-arrow-right-line"></i></div>
-    </div>
-
-    <div class="slider-dots" id="heroDotsContainer">
-      <?php foreach ($heroSlides as $i => $slide): ?>
-        <div class="dot<?= $i === 0 ? ' active' : '' ?>" data-index="<?= $i ?>"></div>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="scroll-down">
-      <span>Scroll Down</span>
-      <div class="scroll-line"></div>
-    </div>
-  </section>
+  <?php require __DIR__ . '/layout/home_hero.php'; ?>
 
   <?php if ($festive['banner']): ?>
     <section class="xmas-edit">
@@ -79,35 +65,77 @@ require __DIR__ . '/layout/header.php';
     </section>
   <?php endif; ?>
 
-  <section class="section-padding container">
-    <div class="text-center">
-      <h2 class="section-title">The Collections</h2>
-      <p class="section-subtitle">A curated exploration of heritage textiles and modern silhouettes</p>
-    </div>
-
-    <div class="collections-grid">
-      <?php foreach ($collections as $col): ?>
-        <a class="collection-card" href="<?= url($col['link']) ?>">
-          <div class="collection-img" style="background-image: url('<?= url($col['image']) ?>');"></div>
-          <div class="collection-overlay">
-            <h3 class="collection-title"><?= e($col['title']) ?></h3>
-            <p class="collection-desc"><?= e($col['desc']) ?></p>
-            <span class="collection-link">Shop Collection <i class="ri-arrow-right-line"></i></span>
+  <?php if ($newIn): ?>
+    <section class="section-padding container hm-new" data-carousel>
+      <div class="hm-section-head">
+        <h2 class="section-title" id="newInTitle">New in</h2>
+        <div class="hm-head-right">
+          <a class="hm-more" href="<?= url('views/all_products.php') ?>">Shop all <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+          <div class="hm-arrows">
+            <button type="button" class="hm-arrow" data-carousel-prev aria-label="Previous pieces"><i class="ri-arrow-left-line" aria-hidden="true"></i></button>
+            <button type="button" class="hm-arrow" data-carousel-next aria-label="More pieces"><i class="ri-arrow-right-line" aria-hidden="true"></i></button>
           </div>
-        </a>
-      <?php endforeach; ?>
-    </div>
-  </section>
-
-  <section class="section-padding brand-story">
-    <div class="container brand-story-wrapper">
-      <div class="brand-story-icon">
-        <i class="ri-double-quotes-l"></i>
+        </div>
       </div>
-      <p class="brand-story-text">
-        "Coloured Yarns was born out of a desire to see African print garments woven seamlessly into the everyday wardrobe. We don't just sell clothes; we celebrate the weavers, printmakers and tailors who sew stories of heritage into every single yarn."
-      </p>
-      <p class="brand-story-signature">Della Owusu, Creative Director</p>
+      <div class="hm-track" data-carousel-track tabindex="0" role="region" aria-labelledby="newInTitle">
+        <?php foreach ($newIn as $product): ?>
+          <div class="hm-slide">
+            <?php require __DIR__ . '/layout/product_card.php'; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <?php if ($collections): ?>
+    <section class="section-padding hm-collections">
+      <div class="container">
+        <div class="hm-section-head">
+          <h2 class="section-title">The Collections</h2>
+          <a class="hm-more" href="<?= url('views/collections.php') ?>">All collections <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+        </div>
+        <div class="hm-col-grid">
+          <?php foreach ($collections as $c): $cover = CollectionController::coverUrl($c); $count = count($c['products']); ?>
+            <a class="hm-col" href="<?= e(CollectionController::url($c['slug'])) ?>">
+              <div class="hm-col-pic<?= $cover !== '' ? ' has-cover' : '' ?>">
+                <?php if ($cover !== ''): ?>
+                  <img src="<?= e($cover) ?>" alt="" loading="lazy" />
+                <?php else: ?>
+                  <?php foreach (array_slice($c['products'], 0, 3) as $p): ?>
+                    <img src="<?= e(product_img($p['product_image'])) ?>" alt="" loading="lazy" />
+                  <?php endforeach; ?>
+                <?php endif; ?>
+              </div>
+              <h3 class="hm-col-name"><?= e($c['name']) ?></h3>
+              <?php if ($c['tagline']): ?><p class="hm-col-tagline"><?= e($c['tagline']) ?></p><?php endif; ?>
+              <span class="hm-col-count"><?= $count ?> <?= $count === 1 ? 'piece' : 'pieces' ?> <i class="ri-arrow-right-line" aria-hidden="true"></i></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <section class="section-padding hm-visit" id="visit" aria-labelledby="visitTitle">
+    <div class="container hm-visit-inner">
+      <div class="hm-visit-text">
+        <span class="hm-kicker">Visit us</span>
+        <h2 class="hm-visit-title" id="visitTitle">Come and see the pieces in person</h2>
+        <p class="hm-visit-lead">See the colours in daylight, or collect your order: choose <strong>Store pickup</strong> at checkout and there's no delivery fee.</p>
+        <dl class="hm-visit-list">
+          <div><dt><i class="ri-map-pin-line" aria-hidden="true"></i> Address</dt><dd><?= e(SHOP_LOCATION) ?></dd></div>
+          <div><dt><i class="ri-time-line" aria-hidden="true"></i> Opening hours</dt><dd><?= e(SHOP_HOURS) ?></dd></div>
+          <div><dt><i class="ri-whatsapp-line" aria-hidden="true"></i> Call or WhatsApp</dt><dd><a href="tel:+<?= e(SHOP_PHONE_INTL) ?>"><?= e(SHOP_PHONE) ?></a></dd></div>
+        </dl>
+        <div class="hm-actions hm-visit-actions">
+          <a class="btn btn-primary" href="<?= e(SHOP_MAP_URL) ?>" target="_blank" rel="noopener">Get directions</a>
+          <a class="btn btn-secondary" href="https://wa.me/<?= e(SHOP_PHONE_INTL) ?>" target="_blank" rel="noopener">WhatsApp us</a>
+        </div>
+      </div>
+      <div class="hm-visit-map">
+        <iframe src="https://www.google.com/maps?q=<?= e(rawurlencode(SHOP_MAP_PIN)) ?>&amp;z=16&amp;output=embed"
+                title="Map: <?= e(SHOP_NAME) ?>, <?= e(SHOP_LOCATION) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
     </div>
   </section>
 

@@ -1,10 +1,12 @@
 <?php
 require_once __DIR__ . '/../classes/CustomOrderClass.php';
 require_once __DIR__ . '/../classes/ProductClass.php';
+require_once __DIR__ . '/StoreListsController.php';
+require_once __DIR__ . '/SettingsController.php';
 
 /**
  * Controller: custom orders (F4).
- * A signed-in customer asks for a product in another fabric, colour or size. The shop sends a price
+ * A signed-in customer asks for a product in another colour or size, or made to measure. The shop sends a price
  * and a ready-by time; the customer accepts and pays for that one piece through the normal checkout.
  */
 class CustomOrderController
@@ -24,6 +26,12 @@ class CustomOrderController
         $this->products = new ProductClass();
     }
 
+    /** Colours a customer can pick for this product: name => hex (ticked on the product's edit page). */
+    public static function colourOptions(int $productId): array
+    {
+        return StoreListsController::productColours($productId);
+    }
+
     /** The product, with its sizes, if it can be customised; otherwise null. */
     public function getCustomisableProduct(int $productId): ?array
     {
@@ -32,12 +40,13 @@ class CustomOrderController
             return null;
         }
         $product['sizes'] = $this->products->getSizesFor([$productId])[$productId] ?? [];
+        $product['gallery'] = $this->products->getGalleryImages($productId);
         return $product;
     }
 
     /**
      * Check the request form and save it.
-     * $in keys: fabric, colour, size_mode ('standard' | 'measure'), size, bust, waist, hips, length, qty, notes
+     * $in keys: colour, size_mode ('standard' | 'measure'), size, bust, waist, hips, length, qty, notes
      * @return array{success:bool, error?:string, request_id?:int}
      */
     public function submitRequest(int $productId, array $in, int $customerId): array
@@ -50,8 +59,11 @@ class CustomOrderController
             return ['success' => false, 'error' => 'You already have ' . self::MAX_OPEN . ' open requests. Please wait for our replies, or cancel one in My Account.'];
         }
 
-        $fabric = $in['fabric'];
         $colour = $in['colour'];
+        // Colour comes from a set list, so the owner knows exactly what was asked for.
+        if ($colour !== '' && !array_key_exists($colour, self::colourOptions($productId))) {
+            return ['success' => false, 'error' => 'Please choose a colour from the options.'];
+        }
         $size = null;
         $m = array_fill_keys(array_keys(self::MEASUREMENTS), null);
 
@@ -74,8 +86,10 @@ class CustomOrderController
 
         // Something has to be different from what the shop already sells.
         $newSize = $size !== null && !in_array($size, $product['sizes'], true);
-        if ($fabric === '' && $colour === '' && !$newSize && $in['size_mode'] !== 'measure') {
-            return ['success' => false, 'error' => 'Tell us what you\'d like different: a fabric, a colour, or a size we don\'t sell this piece in.'];
+        if ($colour === '' && !$newSize && $in['size_mode'] !== 'measure') {
+            return ['success' => false, 'error' => self::colourOptions($productId)
+                ? 'Choose a different colour, or a size we don\'t sell this piece in.'
+                : 'Choose a size we don\'t sell this piece in, or send your measurements.'];
         }
 
         $qty = (int) $in['qty'];
@@ -83,12 +97,15 @@ class CustomOrderController
             return ['success' => false, 'error' => 'Quantity must be between 1 and ' . self::MAX_QTY . '.'];
         }
 
+        $pricing = SettingsController::customPricing();
+        $price = self::price($product, $colour, $in['size_mode'], $size, $pricing);
+
         $id = $this->model->create($customerId, [
             'product_id'    => (int) $product['product_id'],
             'product_title' => $product['product_title'],
             'product_image' => $product['product_image'],
             'base_price'    => (float) $product['product_price'],
-            'fabric'        => $fabric !== '' ? $fabric : null,
+            'fabric'        => null,   // customers can't change the fabric
             'colour'        => $colour !== '' ? $colour : null,
             'size'          => $size,
             'bust'          => $m['bust'],
@@ -98,7 +115,40 @@ class CustomOrderController
             'qty'           => $qty,
             'notes'         => $in['notes'] !== '' ? $in['notes'] : null,
         ]);
-        return ['success' => true, 'request_id' => $id];
+        // Set prices on: the request is priced straight away and the customer can pay now.
+        if ($pricing['auto']) {
+            $this->model->quote($id, $price['unit'], $pricing['lead'], null);
+            return ['success' => true, 'request_id' => $id, 'auto' => true, 'unit' => $price['unit'], 'lead' => $pricing['lead']];
+        }
+        return ['success' => true, 'request_id' => $id, 'auto' => false];
+    }
+
+    /**
+     * Price of one custom piece: the shop price plus the set extras.
+     * A different colour adds the colour extra; made to measure adds the measure extra; otherwise a size the piece
+     * isn't sold in adds size_pct % of the shop price.
+     * @return array{unit: float, lines: list<array{0:string,1:float}>}
+     */
+    /** The extra for a size this piece isn't sold in: a share of its shop price, to the pesewa. */
+    public static function sizeExtra(array $product, ?array $pricing = null): float
+    {
+        $pricing ??= SettingsController::customPricing();
+        return round((float) $product['product_price'] * $pricing['size_pct'] / 100, 2);
+    }
+
+    public static function price(array $product, string $colour, string $sizeMode, ?string $size, ?array $pricing = null): array
+    {
+        $pricing ??= SettingsController::customPricing();
+        $lines = [['Shop price', (float) $product['product_price']]];
+        if ($colour !== '') {
+            $lines[] = ['Different colour', $pricing['colour']];
+        }
+        if ($sizeMode === 'measure') {
+            $lines[] = ['Made to your measurements', $pricing['measure']];
+        } elseif ($size !== null && !in_array($size, $product['sizes'] ?? [], true)) {
+            $lines[] = ['Size ' . $size . ' (made specially)', self::sizeExtra($product, $pricing)];
+        }
+        return ['unit' => round(array_sum(array_column($lines, 1)), 2), 'lines' => $lines];
     }
 
     private function countOpen(int $customerId): int
@@ -187,11 +237,31 @@ class CustomOrderController
     {
         return [
             'requested' => 'Waiting for quote',
-            'quoted'    => 'Quote ready',
+            'quoted'    => 'Ready to pay',
             'ordered'   => 'Ordered',
             'declined'  => 'Not possible',
             'cancelled' => 'Cancelled',
         ][$status] ?? $status;
+    }
+
+    /**
+     * Where a custom request is right now, as [label, badge class]. Once it is paid it is an order,
+     * so the label follows the order (made, dispatched, delivered...) instead of staying "Ordered".
+     * $forShop: wording for the admin pages; otherwise wording for the customer.
+     */
+    public static function currentStatus(array $r, bool $forShop): array
+    {
+        if ($r['status'] === 'ordered' && !empty($r['order_status'])) {
+            $labels = $forShop
+                ? ['pending' => 'Paid · to make', 'confirmed' => 'Made & packed', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered', 'cancelled' => 'Order cancelled']
+                : ['pending' => 'Being made', 'confirmed' => 'Ready', 'dispatched' => 'On its way', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
+            $class = ['delivered' => 'custom-delivered', 'cancelled' => 'custom-cancelled'][$r['order_status']] ?? 'custom-ordered';
+            return [$labels[$r['order_status']] ?? $r['order_status'], $class];
+        }
+        $label = $forShop
+            ? (['requested' => 'New', 'quoted' => 'Awaiting payment', 'ordered' => 'Ordered', 'declined' => 'Declined', 'cancelled' => 'Cancelled by customer'][$r['status']] ?? $r['status'])
+            : self::statusLabel($r['status']);
+        return [$label, 'custom-' . $r['status']];
     }
 
     // ---------------- Admin ----------------

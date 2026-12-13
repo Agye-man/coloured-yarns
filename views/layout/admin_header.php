@@ -3,7 +3,7 @@
  * Admin layout top half. Every admin view calls require_admin() BEFORE including this file.
  * Variables:
  *   $adminTitle    page heading
- *   $adminTab      'dashboard' | 'products' | 'categories' | 'orders' | 'custom' | 'tailors' | 'customers' | 'reports' | 'settings'
+ *   $adminTab      'dashboard' | 'products' | 'stock' | 'categories' | 'collections' | 'orders' | 'custom' | 'tailors' | 'customers' | 'reports' | 'settings'
  *   $adminActions  optional HTML for the right side of the heading row (e.g. the dashboard period filter)
  */
 $adminTitle = $adminTitle ?? 'Dashboard';
@@ -37,15 +37,21 @@ $adminCustomWaiting = (new CustomOrderClass())->countByStatus()['requested'];
         <span class="admin-brand-name">Coloured Yarns</span>
         <span class="admin-brand-sub">Admin</span>
       </a>
+      <button type="button" class="admin-menu-toggle" aria-expanded="false" aria-controls="adminMenu" data-admin-menu>
+        <i class="ri-menu-line" aria-hidden="true"></i> Menu
+      </button>
 
+      <div class="admin-menu" id="adminMenu">
       <nav class="admin-nav-menu" aria-label="Admin">
         <a class="admin-nav-item<?= admin_nav('dashboard', $adminTab) ?>" href="<?= url('views/admin/dashboard.php') ?>">Dashboard</a>
-        <?php $inProducts = in_array($adminTab, ['products', 'categories'], true); ?>
+        <?php $inProducts = in_array($adminTab, ['products', 'stock', 'categories', 'collections'], true); ?>
         <div class="admin-nav-group<?= $inProducts ? ' open' : '' ?>">
           <a class="admin-nav-item<?= $inProducts ? ' active' : '' ?>" href="<?= url('views/admin/products.php') ?>">Products</a>
           <div class="admin-subnav">
             <a class="admin-subnav-item<?= admin_nav('products', $adminTab) ?>" href="<?= url('views/admin/products.php') ?>">All Products</a>
+            <a class="admin-subnav-item<?= admin_nav('stock', $adminTab) ?>" href="<?= url('views/admin/stock.php') ?>">Stock</a>
             <a class="admin-subnav-item<?= admin_nav('categories', $adminTab) ?>" href="<?= url('views/admin/categories.php') ?>">Categories</a>
+            <a class="admin-subnav-item<?= admin_nav('collections', $adminTab) ?>" href="<?= url('views/admin/collections.php') ?>">Collections</a>
           </div>
         </div>
         <a class="admin-nav-item<?= admin_nav('orders', $adminTab) ?>" href="<?= url('views/admin/orders.php') ?>">Orders</a>
@@ -61,6 +67,7 @@ $adminCustomWaiting = (new CustomOrderClass())->countByStatus()['requested'];
       <div class="admin-sidebar-footer">
         <a href="<?= url('index.php') ?>" class="admin-footer-link">View Storefront</a>
         <a href="<?= url('logout.php') ?>" class="admin-footer-link">Sign Out</a>
+      </div>
       </div>
     </aside>
 

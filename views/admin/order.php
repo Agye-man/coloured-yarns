@@ -2,28 +2,40 @@
 require_once __DIR__ . '/../../core/core.php';
 require_admin();
 require_once APP_ROOT . '/controllers/OrderController.php';
+require_once APP_ROOT . '/controllers/PaystackController.php';
 require_once APP_ROOT . '/controllers/CustomOrderController.php';
 
 $orderCtrl = new OrderController();
 $orderId = int_param($_GET, 'id');
 $order = $orderId ? $orderCtrl->getOrderById($orderId) : null;
+if ($order !== null) {
+    $order = (new PaystackController())->refresh($order);   // paid on Paystack but never came back? ask now
+    $order = (new PaystackController())->refundCheck($order);   // refund still going through? ask Paystack
+}
 if ($order === null) {
     flash('error', 'Order not found.');
     redirect('views/admin/orders.php');
 }
 $grouped = $orderCtrl->getOrderItemsGrouped($orderId);
 $status = $order['order_status'];
-$nextStatuses = OrderController::NEXT_STATUSES[$status] ?? [];
+$pickup = is_pickup($order);
+$nextStatuses = OrderController::nextStatuses($order);
 $moveOn = array_values(array_filter($nextStatuses, fn ($s) => $s !== 'cancelled'));
 $canCancel = in_array('cancelled', $nextStatuses, true);
 $buttonLabels = [
-    'confirmed'  => ['Confirm order', 'Payment received and checked'],
+    'confirmed'  => ['Confirm order', ($order['payment_status'] ?? '') === 'paid' ? 'Packed and ready to send' : 'Payment checked, order packed'],
     'dispatched' => ['Mark as dispatched', 'Handed to the rider'],
     'delivered'  => ['Mark as delivered', 'The customer has it'],
 ];
+if ($pickup) {
+    $buttonLabels['confirmed'] = ['Ready for pickup', 'Packed; emails the customer to come'];
+    $buttonLabels['delivered'] = ['Mark as collected', 'The customer picked it up'];
+}
 
 // Progress along the order workflow.
-$steps = ['pending' => 'Placed', 'confirmed' => 'Confirmed', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered'];
+$steps = $pickup
+    ? ['pending' => 'Placed', 'confirmed' => 'Ready for pickup', 'delivered' => 'Collected']
+    : ['pending' => 'Placed', 'confirmed' => 'Confirmed', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered'];
 $stepIndex = array_search($status, array_keys($steps), true);
 
 // Every piece, for the item count.
@@ -39,8 +51,9 @@ if (str_starts_with($waNumber, '0')) {
     $waNumber = '233' . substr($waNumber, 1);
 }
 $message = 'Hello ' . explode(' ', $order['ship_name'])[0] . ', this is Coloured Yarns and More. Your order #' . $order['order_ref'] . ' is now ' . $status . '.';
-$customerEmail = '';
-if ($order['customer_id'] !== null) {
+$isGuestOrder = $order['customer_id'] === null;
+$customerEmail = (string) ($order['contact_email'] ?? '');   // given at checkout (guests too)
+if ($customerEmail === '' && !$isGuestOrder) {
     require_once APP_ROOT . '/controllers/CustomerController.php';
     $customerEmail = (new CustomerController())->getCustomer((int) $order['customer_id'])['customer_email'] ?? '';
 }
@@ -86,7 +99,8 @@ require __DIR__ . '/../layout/admin_header.php';
   <p class="od-meta">
     <span class="dash-status is-<?= e($status) ?>"><i class="<?= [
         'pending' => 'ri-time-line', 'confirmed' => 'ri-check-line', 'dispatched' => 'ri-truck-line',
-        'delivered' => 'ri-checkbox-circle-line', 'cancelled' => 'ri-close-circle-line'][$status] ?? 'ri-time-line' ?>" aria-hidden="true"></i> <?= e(ucfirst($status)) ?></span>
+        'delivered' => 'ri-checkbox-circle-line', 'cancelled' => 'ri-close-circle-line'][$status] ?? 'ri-time-line' ?>" aria-hidden="true"></i> <?= e($steps[$status] ?? ucfirst($status)) ?></span>
+    <?php if ($pickup): ?><span class="ord-pickup-tag"><i class="ri-store-2-line" aria-hidden="true"></i> Store pickup</span><?php endif; ?>
     <span>Placed <?= e(date('M j, Y \a\t g:i A', strtotime($order['order_date']))) ?></span>
     <span>Invoice <?= (int) $order['invoice_no'] ?></span>
   </p>
@@ -134,7 +148,7 @@ require __DIR__ . '/../layout/admin_header.php';
         <?php if ($grouped['boxes']): ?>
           <div><dt>Gift wrapping</dt><dd><?= (float) $order['gift_wrap_total'] > 0 ? money($order['gift_wrap_total']) : 'Free' ?></dd></div>
         <?php endif; ?>
-        <div><dt>Delivery</dt><dd><?= (float) $order['delivery_fee'] > 0 ? money($order['delivery_fee']) : 'Free' ?></dd></div>
+        <div><dt><?= $pickup ? 'Store pickup' : 'Delivery' ?></dt><dd><?= (float) $order['delivery_fee'] > 0 ? money($order['delivery_fee']) : 'Free' ?></dd></div>
         <div class="is-total"><dt>Total</dt><dd><?= money($order['total']) ?></dd></div>
       </dl>
     </section>
@@ -142,8 +156,10 @@ require __DIR__ . '/../layout/admin_header.php';
     <aside class="od-side">
       <section class="dash-card od-next">
         <h2 class="od-side-title">Next step</h2>
-        <?php if (!$nextStatuses): ?>
-          <p class="od-done"><?= $status === 'delivered' ? 'Delivered. Nothing more to do.' : 'Cancelled. Nothing more to do.' ?></p>
+        <?php if ($status === 'cancelled' && ($order['payment_status'] ?? '') === 'paid'): ?>
+          <?php require __DIR__ . '/../layout/admin_refund_box.php'; ?>
+        <?php elseif (!$nextStatuses): ?>
+          <p class="od-done"><?= $status === 'delivered' ? ($pickup ? 'Collected' : 'Delivered') . '. Nothing more to do.' : 'Cancelled. Nothing more to do.' ?></p>
         <?php endif; ?>
         <?php foreach ($moveOn as $next): ?>
           <form action="<?= url('actions/update_order_status_action.php') ?>" method="POST">
@@ -169,7 +185,7 @@ require __DIR__ . '/../layout/admin_header.php';
         <h2 class="od-side-title">Customer</h2>
         <p class="od-strong"><?= e($order['ship_name']) ?></p>
         <p><a href="tel:<?= e($order['ship_phone']) ?>"><?= e($order['ship_phone']) ?></a></p>
-        <p class="od-muted"><?= $customerEmail !== '' ? e($customerEmail) : 'Guest checkout' ?></p>
+        <p class="od-muted"><?= $customerEmail !== '' ? e($customerEmail) : 'No email' ?><?= $isGuestOrder ? ' &middot; Guest checkout' : '' ?></p>
         <div class="od-contact">
           <a class="od-contact-btn is-wa" target="_blank" rel="noopener" href="https://wa.me/<?= e($waNumber) ?>?text=<?= rawurlencode($message) ?>"><i class="ri-whatsapp-line" aria-hidden="true"></i> WhatsApp</a>
           <?php if ($customerEmail !== ''): ?>
@@ -179,22 +195,32 @@ require __DIR__ . '/../layout/admin_header.php';
       </section>
 
       <section class="dash-card">
-        <h2 class="od-side-title">Delivery</h2>
-        <p class="od-strong"><?= e($order['ship_region']) ?></p>
-        <p><?= e($order['ship_address']) ?></p>
-        <?php if ($order['ship_notes']): ?><p class="od-muted">Rider: <?= e($order['ship_notes']) ?></p><?php endif; ?>
+        <h2 class="od-side-title"><?= $pickup ? 'Store pickup' : 'Delivery' ?></h2>
+        <?php if ($pickup): ?>
+          <p class="od-strong">Customer collects from the shop</p>
+          <p class="od-muted">No rider needed. Mark it ready when packed, then collected when they pick it up.</p>
+        <?php else: ?>
+          <p class="od-strong"><?= e($order['ship_region']) ?></p>
+          <p><?= e($order['ship_address']) ?></p>
+          <?php if ($order['ship_notes']): ?><p class="od-muted">Rider: <?= e($order['ship_notes']) ?></p><?php endif; ?>
+        <?php endif; ?>
       </section>
 
       <section class="dash-card">
         <h2 class="od-side-title">Payment</h2>
         <?php if ($order['payment_method'] === 'momo'): ?>
           <p class="od-strong">Mobile Money</p>
-          <p><?= e($order['momo_provider']) ?> &middot; <?= e($order['momo_number']) ?></p>
+          <?php if ($order['momo_number']): ?><p><?= e($order['momo_provider']) ?> &middot; <?= e($order['momo_number']) ?></p><?php endif; ?>
         <?php else: ?>
           <p class="od-strong">Card</p>
-          <p class="od-muted">Send the customer a secure payment link.</p>
+          <?php if (($order['payment_status'] ?? '') !== 'paid'): ?><p class="od-muted">Send the customer a secure payment link.</p><?php endif; ?>
         <?php endif; ?>
-        <p class="od-muted"><?= ['pending' => 'Waiting for payment check', 'cancelled' => 'Cancelled'][$status] ?? 'Payment confirmed' ?> &middot; <?= money($order['total']) ?></p>
+        <?php if (($order['payment_status'] ?? '') === 'paid'): ?>
+          <p class="od-paid"><i class="ri-checkbox-circle-fill"></i> Paid online &middot; <?= money($order['total']) ?></p>
+          <p class="od-muted">Paystack ref <?= e($order['payment_ref']) ?><br><?= e(date('j M Y, g:ia', strtotime($order['paid_at']))) ?></p>
+        <?php else: ?>
+          <p class="od-muted"><?= ['pending' => 'Not paid yet', 'cancelled' => 'Cancelled'][$status] ?? 'Payment confirmed' ?> &middot; <?= money($order['total']) ?></p>
+        <?php endif; ?>
       </section>
     </aside>
   </div>

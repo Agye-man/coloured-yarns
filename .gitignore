@@ -16,3 +16,12 @@ images/tailors/*
 .DS_Store
 .vscode/
 .idea/
+
+# Full database export for the live server (has customer data): never commit
+database/colouredyarns_live.sql
+
+# Newest email written in "log" mail mode (may contain customer details)
+error/mail_last.html
+
+# Source photos the site does not use (large)
+made images/

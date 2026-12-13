@@ -144,10 +144,18 @@ require __DIR__ . '/../layout/admin_header.php';
                   <span>Was</span>
                   <input type="number" name="old_price" min="0" step="0.01" inputmode="decimal" placeholder="None" title="The old price, shown crossed out. Leave empty when not on sale." value="<?= $p['product_old_price'] !== null ? e(number_format((float) $p['product_old_price'], 2, '.', '')) : '' ?>" />
                 </label>
-                <label class="catx-field<?= $isLow ? ' is-low' : '' ?>">
-                  <span>Stock</span>
-                  <input type="number" name="stock" min="0" step="1" inputmode="numeric" required value="<?= (int) $p['product_stock'] ?>" />
-                </label>
+                <?php if (count($p['sizes']) === 1): ?>
+                  <label class="catx-field<?= $isLow ? ' is-low' : '' ?>">
+                    <span>Stock</span>
+                    <input type="number" name="stock" min="0" step="1" inputmode="numeric" required value="<?= (int) $p['product_stock'] ?>" />
+                  </label>
+                <?php else: ?>
+                  <?php $perSize = implode(' · ', array_map(fn ($s) => $s . ' ' . (int) ($p['size_stock'][$s] ?? 0), $p['sizes'])); ?>
+                  <div class="catx-field catx-field--sizes<?= $isLow ? ' is-low' : '' ?>" title="Stock per size: <?= e($perSize) ?>. Change it in the full edit.">
+                    <span>Stock</span>
+                    <a class="catx-stock-total" href="<?= url('views/admin/product.php?edit_id=' . $pid . '&from=categories') ?>"><?= (int) $p['product_stock'] ?> <small>by size</small></a>
+                  </div>
+                <?php endif; ?>
                 <label class="catx-field catx-field--cat">
                   <span>Category</span>
                   <select name="cat">

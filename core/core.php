@@ -24,16 +24,50 @@ require_once __DIR__ . '/db_class.php';
 // ---- Paths --------------------------------------------------------------
 define('APP_ROOT', dirname(__DIR__));
 
-// Web path of the project folder, e.g. "/colouredyarns-mvc/". Works whatever the folder is called.
-$docRoot = str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
-$appRoot = str_replace('\\', '/', (string) realpath(APP_ROOT));
-define('BASE_URL', rtrim(substr($appRoot, strlen($docRoot)), '/') . '/');
+// Web path of the project folder, e.g. "/colouredyarns/" or "/~user/colouredyarns/".
+// Worked out from the running script's URL, so it also works on user-dir hosting (~user)
+// where DOCUMENT_ROOT does not contain the project folder.
+$appRoot    = str_replace('\\', '/', (string) realpath(APP_ROOT));
+$scriptFile = str_replace('\\', '/', (string) realpath($_SERVER['SCRIPT_FILENAME'] ?? ''));
+$scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+$baseUrl    = null;
+if ($appRoot !== '' && strpos($scriptFile, $appRoot . '/') === 0) {
+    $relScript = substr($scriptFile, strlen($appRoot));            // e.g. "/views/about.php"
+    if ($relScript !== '' && substr($scriptName, -strlen($relScript)) === $relScript) {
+        $baseUrl = substr($scriptName, 0, -strlen($relScript));    // e.g. "/~user/colouredyarns"
+    }
+}
+if ($baseUrl === null) {
+    // Fallback: path of the project folder under DOCUMENT_ROOT.
+    $docRoot = str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    $baseUrl = strpos($appRoot, $docRoot) === 0 ? substr($appRoot, strlen($docRoot)) : '';
+}
+define('BASE_URL', '/' . trim($baseUrl, '/') . ($baseUrl === '' || trim($baseUrl, '/') === '' ? '' : '/'));
 
-// ---- Store settings (to be confirmed with the owner) -----------------------
-define('CURRENCY_SYMBOL', '$');
-define('FREE_DELIVERY_THRESHOLD', 150.00);
-define('DELIVERY_FEE', 10.00);
-define('LOW_STOCK_LIMIT', 5);
+// Give every browser its guest bag key now, before any page output (see shopper_key()).
+if (PHP_SAPI !== 'cli') {
+    shopper_key();
+}
+
+// ---- Store settings -----------------------------------------------------------
+define('CURRENCY_SYMBOL', 'GH₵');   // all prices are in Ghana cedis
+// Default free-delivery amount, used until the admin saves one on the Settings page (0 = off).
+// Delivery fees themselves are per location (cy_delivery_zones, admin Settings page).
+define('FREE_DELIVERY_THRESHOLD', 0.00);
+
+// Shop contact details, shown in the footer, on the Contact page and in emails.
+define('SHOP_NAME', 'Coloured Yarns and More');
+define('SHOP_PHONE', '024 423 5833');
+define('SHOP_PHONE_INTL', '233244235833');   // for WhatsApp / tel: links
+define('SHOP_EMAIL', 'colouredyarnsmore@gmail.com');
+define('SHOP_INSTAGRAM', 'colouredyarns.more');
+define('SHOP_LOCATION', 'Adjiringanor, Legon, Accra, Ghana');
+define('SHOP_MAP_URL', 'https://maps.app.goo.gl/Mz8QBRzWzQPqbyVT6');   // the shop's Google Maps listing
+define('SHOP_MAP_PIN', '5.6510595,-0.130181');                         // its exact pin, for the embedded map
+define('SHOP_HOURS', 'Monday – Saturday, 10:00 AM – 7:00 PM');
+// Store pickup is saved as this "location" on the order (ship_region), with no fee and the shop as the address.
+define('PICKUP_REGION', 'Store pickup');
+define('LOW_STOCK_LIMIT', 2);
 // The category behind the shop's "Accessories" tab. Matched by id, so the category can be renamed safely.
 define('ACCESSORIES_CAT_ID', 4);
 
@@ -42,16 +76,6 @@ define('GIFT_BOX_SIZES', [2 => 'Small', 3 => 'Medium', 4 => 'Large']);
 define('GIFT_WRAP_FEE', 0.00);
 define('GIFT_NOTE_MAX', 500);   // note placed inside the box
 define('GIFT_NAME_MAX', 40);    // "To" and "From" names on the tag
-define('DELIVERY_REGIONS', [
-    'Accra Metro'      => 'Accra Metro (Greater Accra)',
-    'Tema / Lashibi'   => 'Tema / Lashibi (Greater Accra)',
-    'Kumasi Metro'     => 'Kumasi Metro (Ashanti Region)',
-    'Sekondi-Takoradi' => 'Sekondi-Takoradi (Western Region)',
-    'Tamale'           => 'Tamale (Northern Region)',
-    'Cape Coast'       => 'Cape Coast (Central Region)',
-    'Koforidua'        => 'Koforidua (Eastern Region)',
-    'Other Ghana City' => 'Other Ghana City',
-]);
 define('MOMO_PROVIDERS', ['MTN MoMo' => 'MTN Mobile Money', 'Telecel Cash' => 'Telecel Cash', 'AT Money' => 'AT Money']);
 define('ALL_SIZES', ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'O/S']);
 
@@ -68,6 +92,20 @@ function url(string $path = ''): string
     return BASE_URL . ltrim($path, '/');
 }
 
+/**
+ * Full web address of a page, for links in emails, e.g. "http://example.com/colouredyarns/views/login.php".
+ * Uses SITE_URL from db_cred.php when set, otherwise the address the site is being visited on.
+ */
+function absolute_url(string $path = ''): string
+{
+    if (defined('SITE_URL') && SITE_URL !== '') {
+        return rtrim(SITE_URL, '/') . '/' . ltrim($path, '/');
+    }
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+}
+
 /** URL of a CSS/JS file with its last-changed time, so browsers fetch the new copy after every edit. */
 function asset(string $path): string
 {
@@ -75,9 +113,10 @@ function asset(string $path): string
     return url($path) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
+/** URL of a product photo, with a version tag so a replaced photo shows straight away instead of a cached copy. */
 function product_img(?string $file): string
 {
-    return url('images/products/' . ($file ?: 'placeholder.png'));
+    return asset('images/products/' . ($file !== null && $file !== '' && basename($file) === $file ? $file : 'placeholder.png'));
 }
 
 /** URL of a tailor's photo, or '' when they have none (the page then shows their initial). */
@@ -89,6 +128,21 @@ function tailor_img(?string $file): string
 function money($amount): string
 {
     return CURRENCY_SYMBOL . number_format((float) $amount, 2);
+}
+
+/** One sentence about delivery prices, e.g. "Delivery from GH₵30.00 depending on your area. Free on orders over GH₵1,000.00." */
+function delivery_blurb(): string
+{
+    require_once APP_ROOT . '/controllers/StoreListsController.php';
+    $from = StoreListsController::cheapestFee();
+    $free = StoreListsController::freeDeliveryOver();
+    $text = $from !== null && $from > 0
+        ? 'Delivery from ' . money($from) . ', priced by your location at checkout.'
+        : 'Delivery is priced by your location at checkout.';
+    if ($free > 0) {
+        $text .= ' Free on orders over ' . money($free) . '.';
+    }
+    return e($text);
 }
 
 // ---- Request helpers ----------------------------------------------------
@@ -126,9 +180,31 @@ function require_post(): void
     }
 }
 
-function get_ip(): string
+/**
+ * Who a guest's bag, gift boxes and wishlist belong to: a random key kept in a cookie
+ * for this browser (stored in the ip_add columns). Not the IP address, because many
+ * phones on the same mobile network share one IP, and guests would see each other's bags.
+ */
+function shopper_key(): string
 {
-    return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    static $key = null;
+    if ($key !== null) {
+        return $key;
+    }
+    $cookie = (string) ($_COOKIE['cy_shopper'] ?? '');
+    if (preg_match('/^g[0-9a-f]{32}$/', $cookie)) {
+        return $key = $cookie;
+    }
+    $key = 'g' . bin2hex(random_bytes(16));
+    if (!headers_sent()) {
+        setcookie('cy_shopper', $key, [
+            'expires'  => time() + 60 * 60 * 24 * 60,   // 60 days, so a bag survives closing the browser
+            'path'     => BASE_URL,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    return $key;
 }
 
 /** Read a trimmed, tag-free string from $_POST. */
@@ -226,22 +302,47 @@ function require_login(): void
 }
 
 /**
- * Checkout is for customer accounts only. Guests are sent to log in; an admin
+ * Pages for customer accounts only. Guests are sent to log in; an admin
  * account is stopped so orders are never placed under the owner's login by mistake.
  */
 function require_customer(): void
 {
     require_login();
+    stop_admin_checkout();
+}
+
+/** Checkout is open to guests and customers, but never to the shop owner's admin login. */
+function stop_admin_checkout(): void
+{
     if (is_admin()) {
-        flash('error', 'You are signed in as the shop owner. Log out and sign in with a customer account to check out.');
+        flash('error', 'You are signed in as the shop owner. Log out to check out as a guest, or sign in with a customer account.');
         redirect('index.php');
     }
 }
 
 /**
- * Where to go right after logging in or signing up: the home page, unless the
- * shopper was sent to log in from checkout or the custom order form - then back there.
- * Admins go to the dashboard.
+ * The wishlist is for signed-in customers only. When a guest taps a heart, remember the
+ * product and the page they were on: after signing in, the product is saved (see
+ * CartController::mergeGuestData()) and they land back on that page.
+ */
+function remember_wishlist_intent(int $productId): void
+{
+    if ($productId > 0) {
+        $_SESSION['wish_after_login'] = $productId;
+    }
+    $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $host = explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0];
+    $path = (string) parse_url($ref, PHP_URL_PATH);
+    if ($ref !== '' && parse_url($ref, PHP_URL_HOST) === $host && str_starts_with($path, BASE_URL)) {
+        $query = (string) parse_url($ref, PHP_URL_QUERY);
+        $_SESSION['after_login'] = $path . ($query !== '' ? '?' . $query : '');
+    }
+}
+
+/**
+ * Where to go right after logging in or signing up: back to the page the shopper was
+ * sent to log in from (checkout, the custom order form, a product they tapped the heart on,
+ * My Account...), or the home page. Admins go to the dashboard.
  */
 function after_auth_url(): string
 {
@@ -258,6 +359,13 @@ function after_auth_url(): string
     if (str_starts_with($saved, url('views/custom_order.php')) && preg_match('/[?&]product=(\d+)/', $saved, $m)) {
         return 'views/custom_order.php?product=' . $m[1];
     }
+    // Any other page of this shop (never the login or sign-up pages themselves, never an action).
+    $path = (string) parse_url($saved, PHP_URL_PATH);
+    if ($saved !== '' && str_starts_with($saved, BASE_URL) && !str_starts_with($saved, '//')
+        && !preg_match('#/(login|register[^/]*|signup[^/]*|forgot_password|reset_password)\.php$#', $path)
+        && !str_starts_with($path, url('actions/'))) {
+        return $saved;
+    }
     return 'index.php';
 }
 
@@ -266,9 +374,21 @@ function after_auth_url(): string
 // false = hidden from the header, mobile menu and footer, and its address shows "Page not found".
 // Set back to true to bring a page back.
 const PAGES_ENABLED = [
-    'about'   => false,
+    'about'   => true,
     'contact' => false,
 ];
+
+/** True when the customer collects the order from the shop instead of having it delivered. */
+function is_pickup(array $order): bool
+{
+    return ($order['ship_region'] ?? '') === PICKUP_REGION;
+}
+
+/** A person's name: letters (any language), spaces, hyphens, apostrophes and full stops. "Ama O'Neil-Mensah" is fine, "Ama2" is not. */
+function valid_person_name(string $name): bool
+{
+    return (bool) preg_match('/^\p{L}[\p{L}\s\'.\-]*$/u', $name);
+}
 
 function page_enabled(string $page): bool
 {
@@ -294,4 +414,19 @@ function require_admin(): void
         flash('error', 'That page is for staff only. Please log in with an admin account.');
         redirect(is_logged_in() ? 'index.php' : 'views/login.php');
     }
+}
+
+// ---- Signed-in account still there? --------------------------------------
+// If an account is deleted while it is still signed in somewhere (deleted from another device, or by the
+// shop), that browser is signed out here instead of failing later when something is saved for it.
+// The role is refreshed too, so a staff account that loses admin rights loses them straight away.
+if (isset($_SESSION['customer_id'])) {
+    require_once APP_ROOT . '/classes/CustomerClass.php';
+    $signedIn = (new CustomerClass())->getCustomerById((int) $_SESSION['customer_id']);
+    if ($signedIn === null) {
+        unset($_SESSION['customer_id'], $_SESSION['customer_name'], $_SESSION['customer_email'], $_SESSION['user_role']);
+    } else {
+        $_SESSION['user_role'] = (int) $signedIn['user_role'];
+    }
+    unset($signedIn);
 }

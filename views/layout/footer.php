@@ -7,7 +7,8 @@ $bag = CartController::summarize($cartItems);
 $cartSubtotal = $bag['subtotal'];          // pieces + gift wrapping
 $deliveryBase = $bag['items_subtotal'];    // free delivery is worked out on the pieces only
 $cartOpen = ($_GET['cart'] ?? '') === 'open';
-$progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOLD) * 100) : 0;
+$freeOver = StoreListsController::freeDeliveryOver();   // 0 = no free delivery
+$progress = $deliveryBase > 0 && $freeOver > 0 ? min(100, ($deliveryBase / $freeOver) * 100) : 0;
 ?>
   </div> <!-- /storefrontView -->
   <?php $festive = $festive ?? ['snow' => false, 'snowmen' => false]; ?>
@@ -104,14 +105,14 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
   <?php endif; ?>
   <footer class="footer" id="mainFooter">
     <div class="container">
-      <div class="footer-grid<?= (page_enabled('about') || page_enabled('contact')) ? '' : ' footer-grid-3' ?>">
+      <div class="footer-grid">
         <div class="footer-brand">
           <div class="footer-logo">COLOURED <span>YARNS</span></div>
           <p class="footer-about">Handmade everyday and occasion wear that blends African prints with modern tailoring. Made to fit, made in Accra.</p>
           <div class="footer-socials">
-            <a href="https://instagram.com/" class="social-link" target="_blank" rel="noopener"><i class="ri-instagram-line"></i></a>
-            <a href="https://www.tiktok.com/" class="social-link" target="_blank" rel="noopener"><i class="ri-tiktok-line"></i></a>
-            <a href="https://facebook.com/" class="social-link" target="_blank" rel="noopener"><i class="ri-facebook-line"></i></a>
+            <a href="https://www.instagram.com/<?= e(SHOP_INSTAGRAM) ?>/" class="social-link" target="_blank" rel="noopener" aria-label="Coloured Yarns on Instagram" title="@<?= e(SHOP_INSTAGRAM) ?>"><i class="ri-instagram-line" aria-hidden="true"></i></a>
+            <a href="https://wa.me/<?= e(SHOP_PHONE_INTL) ?>" class="social-link" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" title="WhatsApp <?= e(SHOP_PHONE) ?>"><i class="ri-whatsapp-line" aria-hidden="true"></i></a>
+            <a href="mailto:<?= e(SHOP_EMAIL) ?>" class="social-link" aria-label="Email us" title="<?= e(SHOP_EMAIL) ?>"><i class="ri-mail-line" aria-hidden="true"></i></a>
           </div>
         </div>
 
@@ -119,36 +120,35 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
           <h4 class="footer-col-title">Browse</h4>
           <ul class="footer-links">
             <li><a href="<?= url('views/all_products.php') ?>" class="footer-link">Shop All Pieces</a></li>
-            <li><a href="<?= url('views/all_products.php?type[]=1') ?>" class="footer-link">Dresses &amp; Kaftans</a></li>
-            <li><a href="<?= url('views/all_products.php?type[]=2') ?>" class="footer-link">Blazers &amp; Outerwear</a></li>
-            <li><a href="<?= url('views/fabrics.php') ?>" class="footer-link">Know Your Fabric</a></li>
+            <li><a href="<?= url('views/all_products.php?type[]=1') ?>" class="footer-link">Dresses</a></li>
+            <li><a href="<?= url('views/all_products.php?type[]=2') ?>" class="footer-link">Outerwear</a></li>
+            <li><a href="<?= url('views/collections.php') ?>" class="footer-link">Collections</a></li>
+            <li><a href="<?= url('views/gift_box.php') ?>" class="footer-link">Gift Box</a></li>
           </ul>
         </div>
 
-        <?php if (page_enabled('about') || page_enabled('contact')): ?>
         <div>
-          <h4 class="footer-col-title">Support</h4>
+          <h4 class="footer-col-title">Help</h4>
           <ul class="footer-links">
-            <?php if (page_enabled('contact')): ?>
-              <li><a href="<?= url('views/contact.php') ?>" class="footer-link">Delivery &amp; Returns</a></li>
-            <?php endif; ?>
             <?php if (page_enabled('about')): ?>
               <li><a href="<?= url('views/about.php') ?>" class="footer-link">Our Story</a></li>
             <?php endif; ?>
+            <li><a href="<?= url('views/returns.php') ?>" class="footer-link">Delivery &amp; Returns</a></li>
+            <li><a href="<?= url('views/terms.php') ?>" class="footer-link">Terms &amp; Conditions</a></li>
+            <li><a href="<?= url('views/privacy.php') ?>" class="footer-link">Privacy Policy</a></li>
             <?php if (page_enabled('contact')): ?>
               <li><a href="<?= url('views/contact.php') ?>" class="footer-link">Contact Us</a></li>
             <?php endif; ?>
           </ul>
         </div>
-        <?php endif; ?>
 
         <div>
-          <h4 class="footer-col-title">Workshop</h4>
+          <h4 class="footer-col-title">Find Us</h4>
           <ul class="footer-links" style="line-height: 1.8;">
-            <li>Ring Road Central,</li>
-            <li>Accra, Ghana</li>
-            <li>info@colouredyarns.com</li>
-            <li>+233 20 000 0000</li>
+            <li><a href="<?= e(SHOP_MAP_URL) ?>" class="footer-link" target="_blank" rel="noopener" title="Open in Google Maps">Adjiringanor, Legon<br>Accra, Ghana</a></li>
+            <li><a href="tel:+<?= e(SHOP_PHONE_INTL) ?>" class="footer-link"><?= e(SHOP_PHONE) ?></a></li>
+            <li><a href="mailto:<?= e(SHOP_EMAIL) ?>" class="footer-link"><?= e(SHOP_EMAIL) ?></a></li>
+            <li><a href="https://www.instagram.com/<?= e(SHOP_INSTAGRAM) ?>/" class="footer-link" target="_blank" rel="noopener">@<?= e(SHOP_INSTAGRAM) ?></a></li>
           </ul>
         </div>
       </div>
@@ -162,7 +162,6 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
           <i class="ri-smartphone-line" title="Mobile Money"></i>
           <i class="ri-visa-fill" title="Visa"></i>
           <i class="ri-mastercard-fill" title="Mastercard"></i>
-          <i class="ri-paypal-fill" title="PayPal"></i>
         </div>
       </div>
     </div>
@@ -171,77 +170,111 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
   <!-- Drawers -->
   <div class="drawer-backdrop<?= $cartOpen ? ' active' : '' ?>" id="drawerBackdrop"></div>
 
-  <div class="drawer<?= $cartOpen ? ' active' : '' ?>" id="cartDrawer">
-    <div class="drawer-header">
-      <h3 class="drawer-title">Shopping Bag</h3>
-      <div class="drawer-close" id="cartDrawerCloseBtn"><i class="ri-close-line"></i></div>
+  <div class="drawer bag-drawer<?= $cartOpen ? ' active' : '' ?>" id="cartDrawer" role="dialog" aria-label="Your bag">
+    <div class="bag-head">
+      <h3 class="bag-title">Your Bag<?php if ($cartCount): ?> <span class="bag-title-count">(<?= (int) $cartCount ?>)</span><?php endif; ?></h3>
+      <div class="bag-head-actions">
+        <span class="bag-tab is-active" title="Your bag" aria-current="page"><i class="ri-shopping-bag-line" aria-hidden="true"></i></span>
+        <a class="bag-tab" href="<?= url('views/wishlist.php') ?>" title="Your wishlist" aria-label="Your wishlist">
+          <i class="ri-heart-line" aria-hidden="true"></i>
+          <span class="bag-tab-count js-wishlist-count"<?= $wishlistIds ? '' : ' hidden' ?>><?= count($wishlistIds) ?></span>
+        </a>
+        <button type="button" class="bag-close" id="cartDrawerCloseBtn" aria-label="Close your bag"><i class="ri-close-line" aria-hidden="true"></i></button>
+      </div>
     </div>
 
-    <div class="drawer-body">
-      <div class="cart-shipping-bar">
-        <?php if ($deliveryBase <= 0): ?>
-          <p class="shipping-bar-text">Add items to see your delivery savings.</p>
-        <?php elseif ($deliveryBase >= FREE_DELIVERY_THRESHOLD): ?>
-          <p class="shipping-bar-text">Congratulations! You qualify for <span>free local delivery in Ghana</span>.</p>
-        <?php else: ?>
-          <p class="shipping-bar-text">You are <span><?= money(FREE_DELIVERY_THRESHOLD - $deliveryBase) ?></span> away from free local delivery in Ghana.</p>
-        <?php endif; ?>
-        <div class="shipping-bar-track">
-          <div class="shipping-bar-progress" style="width: <?= round($progress, 1) ?>%;"></div>
+    <div class="drawer-body bag-body">
+      <?php if ($cartItems): ?>
+        <?php if ($freeOver > 0): ?>
+        <div class="bag-ship">
+          <p class="bag-ship-text">
+            <?php if ($deliveryBase >= $freeOver): ?>
+              You've qualified for <strong>free delivery</strong> in Ghana
+            <?php else: ?>
+              You're <strong><?= money($freeOver - $deliveryBase) ?></strong> away from free delivery in Ghana
+            <?php endif; ?>
+          </p>
+          <div class="bag-ship-track"><div class="bag-ship-fill" style="width: <?= round($progress, 1) ?>%;"></div></div>
         </div>
-      </div>
+        <?php endif; ?>
 
-      <div class="cart-items">
+        <p class="bag-reserve"><i class="ri-information-fill" aria-hidden="true"></i>
+          <span><strong>Your items aren't reserved.</strong> Check out soon so you don't miss out.</span></p>
+      <?php endif; ?>
+
+      <div class="cart-items bag-items">
         <?php if (!$cartItems): ?>
           <div class="cart-empty-state">
             <div class="cart-empty-icon"><i class="ri-shopping-bag-2-line"></i></div>
             <p>Your shopping bag is empty.</p>
             <a class="btn btn-secondary" href="<?= url('views/all_products.php') ?>" style="margin-top: 20px;">Start Shopping</a>
+            <?php if ($wishlistIds): ?>
+              <a class="bag-empty-wish" href="<?= url('views/wishlist.php') ?>"><i class="ri-heart-line" aria-hidden="true"></i> See your wishlist (<?= count($wishlistIds) ?>)</a>
+            <?php endif; ?>
           </div>
         <?php else: ?>
           <?php foreach ($bag['boxes'] as $giftBox): ?>
             <?php require __DIR__ . '/cart_gift_box.php'; ?>
           <?php endforeach; ?>
           <?php foreach ($bag['lines'] as $line): ?>
-            <div class="cart-item<?= $line['stock_short'] ? ' is-short' : '' ?>">
-              <img src="<?= e(product_img($line['product_image'])) ?>" alt="<?= e($line['product_title']) ?>" class="cart-item-img" />
-              <div class="cart-item-info">
-                <div>
-                  <h4 class="cart-item-title"><?= e($line['product_title']) ?></h4>
-                  <p class="cart-item-options">
-                    <?= $line['color_name'] ? 'Color: ' . e($line['color_name']) . ' / ' : '' ?>Size: <?= e($line['size']) ?>
-                  </p>
-                  <?php if ($line['stock_short']): ?>
-                    <p class="cart-stock-warning"><i class="ri-error-warning-line" aria-hidden="true"></i>
-                      <?= $line['stock_left'] === 0 ? 'Sold out. Please remove it to check out.' : 'Only ' . $line['stock_left'] . ' left. Please lower the quantity.' ?>
-                    </p>
-                  <?php endif; ?>
+            <?php
+              $lineUrl = url('views/single_product.php?id=' . (int) $line['p_id']);
+              $lineWished = in_array((int) $line['p_id'], $wishlistIds, true);
+              $lineBadge = trim((string) ($line['product_badge'] ?? ''));
+              $lineMeta = implode(', ', array_filter([(string) $line['color_name'], (string) $line['size']]));
+            ?>
+            <div class="bag-line<?= $line['stock_short'] ? ' is-short' : '' ?>">
+              <a href="<?= e($lineUrl) ?>" class="bag-line-img" tabindex="-1" aria-hidden="true">
+                <img src="<?= e(product_img($line['product_image'])) ?>" alt="" />
+              </a>
+              <div class="bag-line-body">
+                <div class="bag-line-top">
+                  <div class="bag-line-text">
+                    <?php if ($lineBadge !== ''): ?><span class="bag-line-badge"><?= e($lineBadge) ?></span><?php endif; ?>
+                    <a href="<?= e($lineUrl) ?>" class="bag-line-title"><?= e($line['product_title']) ?></a>
+                    <p class="bag-line-meta"><?= e($lineMeta) ?></p>
+                    <?php if ($line['stock_short']): ?>
+                      <p class="cart-stock-warning"><i class="ri-error-warning-line" aria-hidden="true"></i>
+                        <?= $line['stock_left'] === 0 ? 'Sold out. Please remove it to check out.' : 'Only ' . $line['stock_left'] . ' left. Please lower the quantity.' ?>
+                      </p>
+                    <?php endif; ?>
+                  </div>
+                  <form action="<?= url('actions/wishlist_action.php') ?>" method="POST" class="js-wishlist-form bag-line-heart">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="product_id" value="<?= (int) $line['p_id'] ?>" />
+                    <button type="submit" title="<?= $lineWished ? 'Remove from wishlist' : 'Save to wishlist' ?>" aria-label="<?= $lineWished ? 'Remove from wishlist' : 'Save to wishlist' ?>">
+                      <i class="<?= $lineWished ? 'ri-heart-fill' : 'ri-heart-line' ?>"<?= $lineWished ? ' style="color: var(--accent-terracotta);"' : '' ?>></i>
+                    </button>
+                  </form>
                 </div>
-                <div class="cart-item-actions">
-                  <div class="quantity-selector">
-                    <form action="<?= url('actions/update_qty_action.php') ?>" method="POST" class="inline-form">
+                <div class="bag-line-bottom">
+                  <span class="bag-line-price"><?= money($line['qty'] * $line['product_price']) ?></span>
+                  <div class="bag-qty">
+                    <form action="<?= url('actions/update_qty_action.php') ?>" method="POST"
+                          class="inline-form<?= (int) $line['qty'] === 1 ? ' js-bag-remove' : '' ?>"
+                          data-cart-id="<?= (int) $line['cart_id'] ?>" data-title="<?= e($line['product_title']) ?>"
+                          data-img="<?= e(product_img($line['product_image'])) ?>" data-wished="<?= $lineWished ? '1' : '0' ?>">
                       <?= csrf_field() ?>
                       <input type="hidden" name="cart_id" value="<?= (int) $line['cart_id'] ?>" />
                       <input type="hidden" name="delta" value="-1" />
-                      <button type="submit" class="qty-btn" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
+                      <button type="submit" class="bag-qty-btn" aria-label="Decrease quantity"><i class="ri-subtract-line"></i></button>
                     </form>
-                    <span class="qty-val"><?= (int) $line['qty'] ?></span>
+                    <span class="bag-qty-val" aria-label="Quantity"><?= (int) $line['qty'] ?></span>
                     <form action="<?= url('actions/update_qty_action.php') ?>" method="POST" class="inline-form">
                       <?= csrf_field() ?>
                       <input type="hidden" name="cart_id" value="<?= (int) $line['cart_id'] ?>" />
                       <input type="hidden" name="delta" value="1" />
-                      <button type="submit" class="qty-btn" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
+                      <button type="submit" class="bag-qty-btn" aria-label="Increase quantity"><i class="ri-add-line"></i></button>
                     </form>
                   </div>
-                  <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="cart_id" value="<?= (int) $line['cart_id'] ?>" />
-                    <button type="submit" class="item-remove">Remove</button>
-                  </form>
                 </div>
-              </div>
-              <div style="text-align: right;">
-                <span class="cart-item-price"><?= money($line['qty'] * $line['product_price']) ?></span>
+                <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form bag-line-remove js-bag-remove"
+                      data-cart-id="<?= (int) $line['cart_id'] ?>" data-title="<?= e($line['product_title']) ?>"
+                      data-img="<?= e(product_img($line['product_image'])) ?>" data-wished="<?= $lineWished ? '1' : '0' ?>">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="cart_id" value="<?= (int) $line['cart_id'] ?>" />
+                  <button type="submit" class="item-remove">Remove</button>
+                </form>
               </div>
             </div>
           <?php endforeach; ?>
@@ -249,39 +282,50 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
       </div>
     </div>
 
-    <div class="drawer-footer">
-      <div class="cart-summary-row">
-        <span>Subtotal</span>
-        <span><?= money($bag['items_subtotal']) ?></span>
+    <?php if ($cartItems): ?>
+      <?php $bagDelivery = CartController::deliveryFee($deliveryBase); /* null = depends on the area, set at checkout */ ?>
+      <div class="drawer-footer bag-foot">
+        <h4 class="bag-sum-title">Order Summary</h4>
+        <div class="bag-sum-row"><span>Subtotal</span><span><?= money($bag['items_subtotal']) ?></span></div>
+        <?php if ($bag['boxes']): ?>
+          <div class="bag-sum-row"><span>Gift wrapping</span><span><?= $bag['wrap_total'] > 0 ? money($bag['wrap_total']) : 'Free' ?></span></div>
+        <?php endif; ?>
+        <div class="bag-sum-row"><span>Delivery in Ghana</span><span><?= $bagDelivery === null ? 'By location, at checkout' : 'Free' ?></span></div>
+        <div class="bag-sum-row is-total"><span><?= $bagDelivery === null ? 'Total before delivery' : 'Total' ?></span><span><?= money($cartSubtotal) ?></span></div>
+
+        <?php if (is_admin()): ?>
+          <p class="bag-foot-note">You are signed in as the shop owner. <a href="<?= url('logout.php') ?>">Log out</a> and sign in with a customer account to check out.</p>
+        <?php elseif ($bag['stock_problem']): ?>
+          <p class="cart-stock-block">Some pieces in your bag have sold out. Remove them or lower the quantity to check out.</p>
+          <button class="btn btn-primary bag-checkout" type="button" disabled>Checkout</button>
+        <?php else: ?>
+          <a class="btn btn-primary bag-checkout" href="<?= url('views/checkout.php') ?>">Checkout <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+        <?php endif; ?>
       </div>
-      <?php if ($bag['boxes']): ?>
-        <div class="cart-summary-row">
-          <span>Gift wrapping</span>
-          <span><?= $bag['wrap_total'] > 0 ? money($bag['wrap_total']) : 'Free' ?></span>
-        </div>
-      <?php endif; ?>
-      <div class="cart-summary-row">
-        <span>Local Delivery</span>
-        <span>Calculated at checkout</span>
-      </div>
-      <div class="cart-summary-row total">
-        <span>Total</span>
-        <span><?= money($cartSubtotal) ?></span>
-      </div>
-      <?php if ($cartItems && is_admin()): ?>
-        <p style="font-size: .85rem; margin: 0;">You are signed in as the shop owner. <a href="<?= url('logout.php') ?>">Log out</a> and sign in with a customer account to check out.</p>
-      <?php elseif ($cartItems && $bag['stock_problem']): ?>
-        <p class="cart-stock-block">Some pieces in your bag have sold out. Remove them or lower the quantity to check out.</p>
-        <button class="btn btn-primary" type="button" disabled style="width: 100%; opacity: .5; cursor: not-allowed;">Proceed to Checkout</button>
-      <?php elseif ($cartItems && !is_logged_in()): ?>
-        <a class="btn btn-primary" href="<?= url('views/checkout.php') ?>" style="width: 100%; text-align: center;">Log in to Checkout</a>
-      <?php elseif ($cartItems): ?>
-        <a class="btn btn-primary" href="<?= url('views/checkout.php') ?>" style="width: 100%; text-align: center;">Proceed to Checkout</a>
-      <?php else: ?>
-        <button class="btn btn-primary" type="button" disabled style="width: 100%; opacity: .5; cursor: not-allowed;">Proceed to Checkout</button>
-      <?php endif; ?>
-    </div>
+    <?php endif; ?>
   </div>
+
+  <!-- Remove from bag: remove it, or keep it for later in the wishlist -->
+  <dialog class="bag-dialog" id="bagRemoveDialog" aria-labelledby="bagRemoveHeading"<?= is_logged_in() ? '' : ' data-guest="1"' ?>>
+    <form method="POST" action="<?= url('actions/remove_from_cart_action.php') ?>" class="bag-dialog-form">
+      <?= csrf_field() ?>
+      <input type="hidden" name="cart_id" id="bagRemoveId" value="" />
+      <input type="hidden" name="move" id="bagRemoveMoveField" value="" />
+      <button type="button" class="bag-dialog-close" id="bagRemoveCancel" aria-label="Keep it in my bag"><i class="ri-close-line" aria-hidden="true"></i></button>
+      <div class="bag-dialog-item">
+        <img id="bagRemoveImg" src="" alt="" />
+        <div>
+          <h4 id="bagRemoveHeading">Remove from your bag?</h4>
+          <p id="bagRemoveName"></p>
+        </div>
+      </div>
+      <p class="bag-dialog-hint" id="bagRemoveHint">Not ready to buy? Move it to your wishlist and find it again later.</p>
+      <div class="bag-dialog-actions">
+        <button type="submit" class="btn btn-primary" id="bagRemoveMove" data-move="wishlist"><i class="ri-heart-line" aria-hidden="true"></i> Move to wishlist</button>
+        <button type="submit" class="btn btn-secondary" data-move="">Remove</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="drawer left" id="mobileMenuDrawer">
     <div class="drawer-header">
@@ -291,9 +335,21 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
     <div class="drawer-body">
       <nav style="display: flex; flex-direction: column; gap: 24px;">
         <a href="<?= url('index.php') ?>" class="nav-link mobile-nav-link<?= nav_active('home', $activeNav) ?>">Home</a>
-        <a href="<?= url('views/all_products.php') ?>" class="nav-link mobile-nav-link<?= nav_active('shop', $activeNav) ?>">Shop</a>
+        <details class="mobile-shop"<?= $activeNav === 'shop' ? ' open' : '' ?>>
+          <summary class="nav-link mobile-nav-link<?= nav_active('shop', $activeNav) ?>">Shop <i class="ri-arrow-down-s-line" aria-hidden="true"></i></summary>
+          <div class="mobile-shop-links">
+            <a href="<?= url('views/all_products.php?sort=newest') ?>">New In</a>
+            <a href="<?= url('views/all_products.php') ?>">Shop All</a>
+            <?php foreach ($shopMenu['clothing'] ?? [] as $cat): ?>
+              <a href="<?= url('views/all_products.php?type[]=' . $cat['id']) ?>"><?= e($cat['name']) ?></a>
+            <?php endforeach; ?>
+            <?php if (!empty($shopMenu['accessories'])): ?>
+              <a href="<?= url('views/all_products.php?section=accessories') ?>">Bags &amp; Clutches</a>
+            <?php endif; ?>
+          </div>
+        </details>
+        <a href="<?= url('views/collections.php') ?>" class="nav-link mobile-nav-link<?= nav_active('collections', $activeNav) ?>">Collections</a>
         <a href="<?= url('views/gift_box.php') ?>" class="nav-link mobile-nav-link<?= nav_active('gift', $activeNav) ?>">Gift Box</a>
-        <a href="<?= url('views/fabrics.php') ?>" class="nav-link mobile-nav-link<?= nav_active('fabrics', $activeNav) ?>">Know Your Fabric</a>
         <a href="<?= url('views/wishlist.php') ?>" class="nav-link mobile-nav-link">Wishlist</a>
         <?php if (page_enabled('about')): ?>
           <a href="<?= url('views/about.php') ?>" class="nav-link mobile-nav-link<?= nav_active('about', $activeNav) ?>">About</a>
@@ -317,5 +373,6 @@ $progress = $deliveryBase > 0 ? min(100, ($deliveryBase / FREE_DELIVERY_THRESHOL
     <script src="<?= asset('js/festive.js') ?>" defer></script>
   <?php endif; ?>
   <?php clear_old(); ?>
+  <?php require_once APP_ROOT . '/controllers/NotificationsController.php'; NotificationsController::runIfDue(); /* bag reminders, back-in-stock emails */ ?>
 </body>
 </html>

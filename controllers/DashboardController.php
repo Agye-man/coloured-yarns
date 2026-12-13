@@ -81,8 +81,9 @@ class DashboardController
             'customers_change' => self::change($newCustomers, $newCustomersBefore),
             'chart'         => self::chart($series),
             'popular'       => $this->model->popularProducts($fmt($w['from']), $fmt($w['to']), 4),
-            'recent'        => $this->model->recentOrders(6),
+            'recent'        => $this->model->recentOrders(5),
             'pending'       => (new OrderClass())->countByStatus()['pending'],
+            'refunds_due'   => (new OrderClass())->countRefundsDue(),
             'custom_new'    => (new CustomOrderClass())->countByStatus()['requested'],
         ];
     }
@@ -140,7 +141,7 @@ class DashboardController
         return ['dir' => $dir, 'pct' => round(abs($pct), 1)];
     }
 
-    /** $1,234 -> "$1.2K", $850 -> "$850" (axis labels) */
+    /** 1234 -> "GH₵1.2K", 850 -> "GH₵850" (axis labels) */
     public static function compactMoney(float $value): string
     {
         if ($value >= 1000) {
