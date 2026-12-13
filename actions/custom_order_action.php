@@ -18,7 +18,10 @@ $op = (string) ($_POST['op'] ?? '');
 
 if ($op === 'cancel') {
     $ok = $ctrl->cancelRequest(int_param($_POST, 'request_id'), $customerId);
-    flash($ok ? 'info' : 'error', $ok ? 'Your request was cancelled.' : 'That request can no longer be cancelled.');
+    // Cancelled: the request shows as cancelled in the list, so only a problem needs saying.
+    if (!$ok) {
+        flash('error', 'That request can no longer be cancelled.', 'custom');
+    }
     redirect('views/account/my_account.php?tab=custom');
 }
 
@@ -42,7 +45,7 @@ $result = $ctrl->submitRequest($productId, $input, $customerId);
 
 if (!$result['success']) {
     keep_old($input);
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'customOrderForm');
     redirect('views/custom_order.php?product=' . $productId);
 }
 
@@ -52,10 +55,10 @@ EmailController::ownerNewCustomRequest((int) $result['request_id']);   // alert 
 if ($result['auto']) {
     // Priced from the set extras: straight on to pay. It also waits in My Account if they'd rather pay later.
     flash('success', 'Your price is ' . money($result['unit']) . ' per piece, ready in ' . $result['lead']
-        . ' once paid. Not ready to pay? It\'s saved in My Account > Custom Orders.');
+        . ' once paid. Not ready to pay? It\'s saved in My Account > Custom Orders.', 'checkoutForm');
     redirect('views/checkout.php?custom=' . (int) $result['request_id']);
 }
 
 EmailController::customRequestReceived((int) $result['request_id']);   // "we've got it" to the customer
-flash('success', 'Request sent. We\'ll reply here with a price and ready-by date.');
+flash('success', 'Request sent. We\'ll reply here with a price and ready-by date.', 'custom');
 redirect('views/account/my_account.php?tab=custom');

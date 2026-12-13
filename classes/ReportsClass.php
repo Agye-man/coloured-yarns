@@ -78,7 +78,7 @@ class ReportsClass extends Database
     /** Products by revenue: title, category, pieces, revenue. $limit 0 = all. */
     public function products(string $from, string $to, int $limit = 0): array
     {
-        $sql = "SELECT d.product_id, MAX(d.product_title) AS product_title,
+        $sql = "SELECT MAX(d.product_id) AS product_id, MAX(d.product_title) AS product_title,
                        COALESCE(MAX(p.product_image), MAX(d.product_image)) AS product_image,
                        COALESCE(MAX(c.cat_name), 'Removed products') AS cat_name,
                        SUM(d.qty) AS pieces, SUM(d.qty * d.unit_price) AS revenue, COUNT(DISTINCT d.order_id) AS orders

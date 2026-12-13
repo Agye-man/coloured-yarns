@@ -50,13 +50,13 @@ if (PHP_SAPI !== 'cli') {
 }
 
 // ---- Store settings -----------------------------------------------------------
-define('CURRENCY_SYMBOL', 'GH₵');   // all prices are in Ghana cedis
+define('CY_CURRENCY', 'GH₵');   // all prices are in Ghana cedis
 // Default free-delivery amount, used until the admin saves one on the Settings page (0 = off).
 // Delivery fees themselves are per location (cy_delivery_zones, admin Settings page).
 define('FREE_DELIVERY_THRESHOLD', 0.00);
 
 // Shop contact details, shown in the footer, on the Contact page and in emails.
-define('SHOP_NAME', 'Coloured Yarns and More');
+define('SHOP_NAME', 'Coloured Yarns & More');
 define('SHOP_PHONE', '024 423 5833');
 define('SHOP_PHONE_INTL', '233244235833');   // for WhatsApp / tel: links
 define('SHOP_EMAIL', 'colouredyarnsmore@gmail.com');
@@ -125,9 +125,32 @@ function tailor_img(?string $file): string
     return $file ? url('images/tailors/' . $file) : '';
 }
 
+/**
+ * The shop logo: the CY mark (images/logo) beside the name set in type, so the name stays sharp and takes
+ * the colour of where it sits. $sub replaces "Yarns & More" (the admin sidebar uses "Admin").
+ */
+function brand_logo(string $sub = 'Yarns &amp; More'): string
+{
+    return '<span class="brand">'
+        // Phones get the CY letters without the needle divider (the header shows only the mark there).
+        . '<picture><source media="(max-width: 480px)" srcset="' . asset('images/logo/cy_monogram.png') . '" />'
+        . '<img class="brand-mark" src="' . asset('images/logo/cy_mark.png') . '" alt="" width="346" height="200" /></picture>'
+        . '<span class="brand-text"><span class="brand-name">Coloured</span><span class="brand-sub">' . $sub . '</span></span>'
+        . '</span>';
+}
+
+/** "Edit box" button: opens a gift box from the bag again in the builder (gift_box_action op=edit). */
+function gift_edit_form(int $boxId, string $class, string $label = 'Edit box'): string
+{
+    return '<form action="' . url('actions/gift_box_action.php') . '" method="POST" class="inline-form">' . csrf_field()
+        . '<input type="hidden" name="op" value="edit" />'
+        . '<input type="hidden" name="box_id" value="' . $boxId . '" />'
+        . '<button type="submit" class="' . e($class) . '">' . $label . '</button></form>';
+}
+
 function money($amount): string
 {
-    return CURRENCY_SYMBOL . number_format((float) $amount, 2);
+    return CY_CURRENCY . number_format((float) $amount, 2);
 }
 
 /** One sentence about delivery prices, e.g. "Delivery from GH₵30.00 depending on your area. Free on orders over GH₵1,000.00." */
@@ -221,10 +244,16 @@ function int_param(array $source, string $key): int
     return $value === false || $value === null ? 0 : (int) $value;
 }
 
-// ---- Flash messages (shown once as a toast) ---------------------------------
-function flash(string $type, string $message): void
+// ---- Flash messages (shown once, next to what they are about) ---------------
+/**
+ * $at says where the message goes on the next page (js/main.js placeNotice):
+ *   a field id ('loginPassword')  -> under that field, like the browser-side checks
+ *   a form / area id ('bag')      -> at the top of that block
+ *   null                          -> under the page title
+ */
+function flash(string $type, string $message, ?string $at = null): void
 {
-    $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
+    $_SESSION['flash'][] = ['type' => $type, 'message' => $message, 'at' => $at];
 }
 
 function take_flashes(): array

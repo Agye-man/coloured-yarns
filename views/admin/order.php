@@ -154,7 +154,7 @@ require __DIR__ . '/../layout/admin_header.php';
     </section>
 
     <aside class="od-side">
-      <section class="dash-card od-next">
+      <section class="dash-card od-next" data-notice="orderNext">
         <h2 class="od-side-title">Next step</h2>
         <?php if ($status === 'cancelled' && ($order['payment_status'] ?? '') === 'paid'): ?>
           <?php require __DIR__ . '/../layout/admin_refund_box.php'; ?>

@@ -176,12 +176,12 @@ require __DIR__ . '/../layout/admin_header.php';
           <h2 class="pf-title">Pricing</h2>
           <div class="pf-pair">
             <div class="form-group-admin">
-              <label for="formProductPrice">Price (<?= e(CURRENCY_SYMBOL) ?>) *</label>
+              <label for="formProductPrice">Price (<?= e(CY_CURRENCY) ?>) *</label>
               <input type="number" step="0.01" min="0.01" id="formProductPrice" name="price" required placeholder="185.00" value="<?= e($v('price', 'product_price')) ?>" />
               <small class="field-error" data-for="formProductPrice"></small>
             </div>
             <div class="form-group-admin">
-              <label for="formProductOriginalPrice">Was (<?= e(CURRENCY_SYMBOL) ?>) <span class="pf-opt">for sales</span></label>
+              <label for="formProductOriginalPrice">Was (<?= e(CY_CURRENCY) ?>) <span class="pf-opt">for sales</span></label>
               <input type="number" step="0.01" min="0" id="formProductOriginalPrice" name="old_price" placeholder="e.g. 210.00" value="<?= e($v('old_price', 'product_old_price')) ?>" />
               <small class="field-error" data-for="formProductOriginalPrice"></small>
             </div>

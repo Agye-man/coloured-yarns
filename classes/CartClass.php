@@ -124,6 +124,29 @@ class CartClass extends Database
         }
     }
 
+    /**
+     * A gift box still in this shopper's cart, with its pieces, so it can be opened again in the builder.
+     * @return array{box: array, pieces: list<array{p_id:int, size:string, color_id:?int}>}|null
+     */
+    public function getGiftBox(int $boxId, ?int $customerId, string $ip): ?array
+    {
+        [$where, $t, $p] = $this->owner($customerId, $ip);
+        $box = $this->fetchOne(
+            "SELECT * FROM cy_gift_boxes WHERE box_id = ? AND order_id IS NULL AND $where",
+            'i' . $t, array_merge([$boxId], $p)
+        );
+        if ($box === null) {
+            return null;
+        }
+        $rows = $this->fetchAll('SELECT p_id, size, color_id FROM cy_cart WHERE box_id = ? ORDER BY cart_id', 'i', [$boxId]);
+        $pieces = array_map(fn ($r) => [
+            'p_id'     => (int) $r['p_id'],
+            'size'     => (string) $r['size'],
+            'color_id' => $r['color_id'] === null ? null : (int) $r['color_id'],
+        ], $rows);
+        return ['box' => $box, 'pieces' => $pieces];
+    }
+
     /** Remove a gift box that is still in this shopper's cart. Its cart rows go with it (ON DELETE CASCADE). */
     public function removeGiftBox(int $boxId, ?int $customerId, string $ip): bool
     {

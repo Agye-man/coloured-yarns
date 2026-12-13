@@ -32,7 +32,7 @@ class PasswordResetController
     {
         $email = strtolower(trim($email));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'error' => 'Please enter a valid email address.'];
+            return ['success' => false, 'field' => 'forgotEmail', 'error' => 'Please enter a valid email address.'];
         }
         $customer = $this->customers->getCustomerByEmail($email);
         if ($customer === null || $this->model->countRecentResets((int) $customer['customer_id']) >= self::MAX_PER_HOUR) {
@@ -58,13 +58,13 @@ class PasswordResetController
     {
         $row = $this->findToken($token);
         if ($row === null) {
-            return ['success' => false, 'expired' => true, 'error' => 'This reset link has expired or was already used. Please ask for a new one.'];
+            return ['success' => false, 'expired' => true, 'field' => 'forgotForm', 'error' => 'This reset link has expired or was already used. Please ask for a new one.'];
         }
         if (!preg_match('/^(?=.*\d).{8,}$/', $password)) {
-            return ['success' => false, 'error' => 'Password must be at least 8 characters and include a number.'];
+            return ['success' => false, 'field' => 'resetPassword', 'error' => 'Password must be at least 8 characters and include a number.'];
         }
         if ($password !== $confirm) {
-            return ['success' => false, 'error' => 'Passwords do not match.'];
+            return ['success' => false, 'field' => 'resetConfirm', 'error' => 'Passwords do not match.'];
         }
         $customerId = (int) $row['customer_id'];
         $this->model->completeReset($customerId, password_hash($password, PASSWORD_BCRYPT));

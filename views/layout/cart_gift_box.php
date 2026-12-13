@@ -5,7 +5,11 @@
  */
 ?>
 <div class="cart-item cart-gift-box">
-  <div class="cart-gift-thumb" aria-hidden="true"><i class="ri-gift-2-line"></i></div>
+  <div class="order-gift-pics" aria-hidden="true">
+    <?php foreach ($giftBox['items'] as $piece): ?>
+      <img src="<?= e(product_img($piece['product_image'])) ?>" alt="" />
+    <?php endforeach; ?>
+  </div>
   <div class="cart-item-info">
     <div>
       <h4 class="cart-item-title"><?= e($giftBox['name']) ?></h4>
@@ -24,12 +28,13 @@
         <p class="cart-gift-flag"><i class="ri-eye-off-line"></i> Prices hidden in the box</p>
       <?php endif; ?>
       <?php if (!empty($giftBox['stock_short'])): ?>
-        <p class="cart-gift-warning">A piece in this box has sold out. Remove the box and build it again.</p>
+        <p class="cart-gift-warning">A piece in this box has sold out. Edit the box to swap it.</p>
       <?php elseif (!$giftBox['complete']): ?>
-        <p class="cart-gift-warning">A piece in this box is no longer available. Remove the box and build it again.</p>
+        <p class="cart-gift-warning">A piece in this box is no longer available. Edit the box to swap it.</p>
       <?php endif; ?>
     </div>
     <div class="cart-item-actions">
+      <?= gift_edit_form((int) $giftBox['box_id'], 'item-remove gift-edit-btn', 'Edit box') ?>
       <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form">
         <?= csrf_field() ?>
         <input type="hidden" name="cart_id" value="<?= (int) $giftBox['first_cart_id'] ?>" />

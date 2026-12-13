@@ -115,6 +115,9 @@ class ProductClass extends Database
         if (!empty($f['in_stock_only'])) {
             $sql .= ' AND p.product_stock > 0';
         }
+        if (!empty($f['new_only'])) {
+            $sql .= " AND p.product_badge = 'New'";   // "New In": the pieces the shop has marked New
+        }
 
         $search = trim((string) ($f['search'] ?? ''));
         if ($search !== '') {

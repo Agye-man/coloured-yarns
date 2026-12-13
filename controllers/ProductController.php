@@ -259,39 +259,44 @@ class ProductController
 
     // ---------------- Admin ----------------
     /**
-     * Check product form data. Returns an error message, or null when valid.
+     * Check product form data. Returns the problem and the form field it belongs to, or null when valid.
      * $d keys: cat, title, price, old_price, stock, badge, desc, details, keywords, gender, sizes (string[]), colors (list)
+     * @return array{field:string, error:string}|null
      */
-    public function validateProduct(array $d): ?string
+    public function validateProduct(array $d): ?array
     {
+        $problem = fn (string $field, string $error) => ['field' => $field, 'error' => $error];
         if ($d['title'] === '' || mb_strlen($d['title']) > 200) {
-            return 'Please enter a product name (up to 200 characters).';
+            return $problem('formProductName', 'Please enter a product name (up to 200 characters).');
         }
         if ($this->model->getCategoryById($d['cat']) === null) {
-            return 'Please choose a category.';
+            return $problem('formProductCategory', 'Please choose a category.');
         }
         if ($d['price'] === null || $d['price'] <= 0) {
-            return 'Please enter a price above zero.';
+            return $problem('formProductPrice', 'Please enter a price above zero.');
         }
         if ($d['old_price'] !== null && $d['old_price'] <= $d['price']) {
-            return 'The original price must be higher than the selling price (or left empty).';
+            return $problem('formProductOriginalPrice', 'The original price must be higher than the selling price (or left empty).');
         }
         if (!in_array($d['gender'], ['women', 'men', 'unisex'], true)) {
-            return 'Please choose who the product is for.';
+            return $problem('formProductGender', 'Please choose who the product is for.');
         }
         if (!$d['sizes']) {
-            return 'Please select at least one size.';
+            return $problem('sizes', 'Please select at least one size.');
         }
         foreach ($d['sizes'] as $size) {
             if (!isset($d['size_stock'][$size])) {
-                return 'Please enter the stock for size ' . $size . ' as a whole number (0 or more).';
+                return $problem('sizes', 'Please enter the stock for size ' . $size . ' as a whole number (0 or more).');
             }
         }
         if (!$d['colors']) {
-            return 'Please add at least one colour.';
+            return $problem('colors', 'Please add at least one colour.');
         }
-        if ($d['desc'] === '' || $d['details'] === '') {
-            return 'Please fill in the description and the product details.';
+        if ($d['desc'] === '') {
+            return $problem('formProductDesc', 'Please fill in the description.');
+        }
+        if ($d['details'] === '') {
+            return $problem('formProductDetails', 'Please fill in the product details.');
         }
         return null;
     }

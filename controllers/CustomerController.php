@@ -19,36 +19,43 @@ class CustomerController
     /**
      * Check a sign-up form before we email the code. Nothing is saved yet.
      * $data keys: first_name, last_name, email, phone_prefix, phone, password, confirm_password
-     * @return string|null the problem, or null when everything is fine
+     * @return array{field:string, error:string}|null the problem and the form field it belongs to, or null when all is fine
      */
-    public function validateRegistration(array $data): ?string
+    public function validateRegistration(array $data): ?array
     {
-        if (mb_strlen($data['first_name']) < 2 || mb_strlen($data['last_name']) < 2) {
-            return 'Please enter your first and last name.';
-        }
-        if (!valid_person_name($data['first_name']) || !valid_person_name($data['last_name'])) {
-            return 'Names can only have letters, spaces, hyphens and apostrophes.';
-        }
-        if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 100) {
-            return 'Please enter a valid email address.';
+        $problem = fn (string $field, string $error) => ['field' => $field, 'error' => $error];
+        foreach (['first_name' => 'registerFirstName', 'last_name' => 'registerLastName'] as $key => $field) {
+            if (mb_strlen($data[$key]) < 2) {
+                return $problem($field, 'Please enter your ' . ($key === 'first_name' ? 'first' : 'last') . ' name.');
+            }
+            if (!valid_person_name($data[$key])) {
+                return $problem($field, 'Names can only have letters, spaces, hyphens and apostrophes.');
+            }
         }
         if (!preg_match('/^[0-9+\-\s]{7,15}$/', $data['phone'])) {
-            return 'Please enter a valid phone number (7 to 15 digits).';
+            return $problem('registerPhone', 'Please enter a valid phone number (7 to 15 digits).');
         }
         if (!in_array($data['phone_prefix'], ['+233', '+1', '+44'], true)) {
-            return 'Please choose a country code.';
+            return $problem('registerPhone', 'Please choose a country code.');
         }
-        if (!preg_match('/^(?=.*\d).{8,}$/', $data['password'])) {
-            return 'Password must be at least 8 characters and include a number.';
-        }
-        if ($data['password'] !== $data['confirm_password']) {
-            return 'Passwords do not match.';
+        if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 100) {
+            return $problem('registerEmail', 'Please enter a valid email address.');
         }
         if ($this->model->emailExists($data['email'])) {
-            return 'That email is already registered. Please log in instead.';
+            return $problem('registerEmail', 'That email is already registered. Please log in instead.');
         }
         require_once APP_ROOT . '/core/email_check.php';
-        return email_problem($data['email']);
+        $emailProblem = email_problem($data['email']);
+        if ($emailProblem !== null) {
+            return $problem('registerEmail', $emailProblem);
+        }
+        if (!preg_match('/^(?=.*\d).{8,}$/', $data['password'])) {
+            return $problem('registerPassword', 'Password must be at least 8 characters and include a number.');
+        }
+        if ($data['password'] !== $data['confirm_password']) {
+            return $problem('registerConfirmPassword', 'Passwords do not match.');
+        }
+        return null;
     }
 
     /**
@@ -88,12 +95,15 @@ class CustomerController
     /** @return array{success:bool, error?:string, customer?:array} */
     public function login(string $email, string $pass): array
     {
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $pass === '') {
-            return ['success' => false, 'error' => 'Please enter your email and password.'];
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'field' => 'loginEmail', 'error' => $email === '' ? 'Please enter your email address.' : 'Please enter a valid email address.'];
+        }
+        if ($pass === '') {
+            return ['success' => false, 'field' => 'loginPassword', 'error' => 'Please enter your password.'];
         }
         $customer = $this->model->login($email, $pass);
         if ($customer === null) {
-            return ['success' => false, 'error' => 'Incorrect email or password.'];
+            return ['success' => false, 'field' => 'loginPassword', 'error' => 'Incorrect email or password.'];
         }
         return ['success' => true, 'customer' => $customer];
     }
@@ -109,20 +119,22 @@ class CustomerController
         return $this->model->getCustomersForAdmin($search);
     }
 
-    /** $data keys: first_name, last_name, phone, region, address */
+    /** $data keys: first_name, last_name, phone, region, address. An error names its form field ('field'). */
     public function updateProfile(int $id, array $data): array
     {
-        if (mb_strlen($data['first_name']) < 2 || mb_strlen($data['last_name']) < 2) {
-            return ['success' => false, 'error' => 'Please enter your first and last name.'];
-        }
-        if (!valid_person_name($data['first_name']) || !valid_person_name($data['last_name'])) {
-            return ['success' => false, 'error' => 'Names can only have letters, spaces, hyphens and apostrophes.'];
+        foreach (['first_name' => 'profileFirstName', 'last_name' => 'profileLastName'] as $key => $field) {
+            if (mb_strlen($data[$key]) < 2) {
+                return ['success' => false, 'field' => $field, 'error' => 'Please enter your ' . ($key === 'first_name' ? 'first' : 'last') . ' name.'];
+            }
+            if (!valid_person_name($data[$key])) {
+                return ['success' => false, 'field' => $field, 'error' => 'Names can only have letters, spaces, hyphens and apostrophes.'];
+            }
         }
         if ($data['phone'] !== '' && !preg_match('/^[0-9+\-\s]{7,20}$/', $data['phone'])) {
-            return ['success' => false, 'error' => 'Please enter a valid phone number.'];
+            return ['success' => false, 'field' => 'profilePhone', 'error' => 'Please enter a valid phone number.'];
         }
         if ($data['region'] !== '' && StoreListsController::zone($data['region']) === null) {
-            return ['success' => false, 'error' => 'Please choose a delivery location from the list.'];
+            return ['success' => false, 'field' => 'profileRegion', 'error' => 'Please choose a delivery location from the list.'];
         }
         $name = $data['first_name'] . ' ' . $data['last_name'];
         $this->model->updateProfile($id, $name, $data['phone'], $data['region'], $data['address']);

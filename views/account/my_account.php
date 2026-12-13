@@ -96,7 +96,7 @@ $tabs = [
     </nav>
   </div>
 
-  <main class="container acc-body">
+  <main class="container acc-body" data-notice="<?= e($tab) ?>">
         <?php if ($tab === 'profile'): ?>
           <form id="profileForm" class="acc-form" action="<?= url('actions/edit_account_action.php') ?>" method="POST" enctype="multipart/form-data" novalidate>
             <?= csrf_field() ?>
@@ -202,7 +202,7 @@ $tabs = [
               <h2 class="acc-card-title">Delete account</h2>
               <p class="acc-delete-text">This removes your profile, bag, wishlist and any custom order requests. It can't be undone.
                 Your past orders stay on our records for receipts and refunds, but are no longer linked to you.</p>
-              <form id="deleteAccountForm" class="acc-sec-form" data-confirm-after="Delete your account for good? This can't be undone." action="<?= url('actions/account_security_action.php') ?>" method="POST" novalidate>
+              <form id="deleteAccountForm" class="acc-sec-form" data-confirm-after="Delete your account for good? This can't be undone." data-confirm-ok="Delete account" action="<?= url('actions/account_security_action.php') ?>" method="POST" novalidate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="do" value="delete" />
                 <div>
@@ -249,12 +249,13 @@ $tabs = [
                     <p class="mgb-pieces"><?= e(implode(', ', array_column($box['items'], 'product_title'))) ?></p>
                     <div class="mgb-actions">
                       <span class="mgb-total"><?= money($box['items_total'] + $box['wrap_fee']) ?></span>
-                      <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Remove this gift box?">
+                      <form action="<?= url('actions/remove_from_cart_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Remove this gift box?" data-confirm-ok="Remove">
                         <?= csrf_field() ?>
                         <input type="hidden" name="cart_id" value="<?= (int) $box['first_cart_id'] ?>" />
                         <input type="hidden" name="from" value="gifts" />
                         <button type="submit" class="mgb-link">Remove</button>
                       </form>
+                      <?= gift_edit_form((int) $box['box_id'], 'mgb-link', 'Edit') ?>
                       <a class="mgb-pay" href="<?= url('views/checkout.php?box=' . (int) $box['box_id']) ?>">Checkout this box</a>
                     </div>
                   </div>
@@ -347,7 +348,7 @@ $tabs = [
                         <span class="mgb-total"></span>
                       <?php endif; ?>
                       <?php if (in_array($r['status'], ['requested', 'quoted'], true)): ?>
-                        <form action="<?= url('actions/custom_order_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Cancel this request?">
+                        <form action="<?= url('actions/custom_order_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Cancel this request?" data-confirm-ok="Cancel request">
                           <?= csrf_field() ?>
                           <input type="hidden" name="op" value="cancel" />
                           <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />

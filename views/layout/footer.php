@@ -107,7 +107,7 @@ $progress = $deliveryBase > 0 && $freeOver > 0 ? min(100, ($deliveryBase / $free
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <div class="footer-logo">COLOURED <span>YARNS</span></div>
+          <div class="footer-logo" role="img" aria-label="<?= e(SHOP_NAME) ?>"><?= brand_logo() ?></div>
           <p class="footer-about">Handmade everyday and occasion wear that blends African prints with modern tailoring. Made to fit, made in Accra.</p>
           <div class="footer-socials">
             <a href="https://www.instagram.com/<?= e(SHOP_INSTAGRAM) ?>/" class="social-link" target="_blank" rel="noopener" aria-label="Coloured Yarns on Instagram" title="@<?= e(SHOP_INSTAGRAM) ?>"><i class="ri-instagram-line" aria-hidden="true"></i></a>
@@ -155,8 +155,7 @@ $progress = $deliveryBase > 0 && $freeOver > 0 ? min(100, ($deliveryBase / $free
 
       <div class="footer-bottom">
         <div class="footer-bottom-info">
-          <p class="copyright">&copy; <?= date('Y') ?> Coloured Yarns and More. All rights reserved.</p>
-          <a href="<?= url('views/admin/dashboard.php') ?>" class="staff-portal-link">Staff Portal</a>
+          <p class="copyright">&copy; <?= date('Y') ?> <?= e(SHOP_NAME) ?>. All rights reserved.</p>
         </div>
         <div class="payment-methods">
           <i class="ri-smartphone-line" title="Mobile Money"></i>
@@ -202,7 +201,7 @@ $progress = $deliveryBase > 0 && $freeOver > 0 ? min(100, ($deliveryBase / $free
           <span><strong>Your items aren't reserved.</strong> Check out soon so you don't miss out.</span></p>
       <?php endif; ?>
 
-      <div class="cart-items bag-items">
+      <div class="cart-items bag-items" data-notice="bag">
         <?php if (!$cartItems): ?>
           <div class="cart-empty-state">
             <div class="cart-empty-icon"><i class="ri-shopping-bag-2-line"></i></div>
@@ -364,7 +363,6 @@ $progress = $deliveryBase > 0 && $freeOver > 0 ? min(100, ($deliveryBase / $free
     </div>
   </div>
 
-  <div id="toastContainer" class="toast-container"></div>
   <script>window.CY_FLASHES = <?= json_encode(take_flashes(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
   <script src="<?= asset('js/validate.js') ?>"></script>
   <script src="<?= asset('js/main.js') ?>"></script>

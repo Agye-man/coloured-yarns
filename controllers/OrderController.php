@@ -70,19 +70,19 @@ class OrderController
         }
 
         if (mb_strlen($d['name']) < 2) {
-            return ['success' => false, 'error' => 'Please enter your full name.'];
+            return ['success' => false, 'field' => 'checkoutName', 'error' => 'Please enter your full name.'];
         }
         if (!valid_person_name($d['name'])) {
-            return ['success' => false, 'error' => 'Your name can only have letters, spaces, hyphens and apostrophes.'];
+            return ['success' => false, 'field' => 'checkoutName', 'error' => 'Your name can only have letters, spaces, hyphens and apostrophes.'];
         }
         if (!preg_match('/^[0-9+\-\s]{7,15}$/', $d['phone'])) {
-            return ['success' => false, 'error' => 'Please enter a valid phone number.'];
+            return ['success' => false, 'field' => 'checkoutPhone', 'error' => 'Please enter a valid phone number.'];
         }
         // Order emails go to the account's email for members, and to the email typed at checkout for guests.
         if ($customerId !== null) {
             $d['email'] = (string) ((new CustomerClass())->getCustomerById($customerId)['customer_email'] ?? '');
         } elseif (!filter_var($d['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'error' => 'Please enter a valid email address, so we can send your receipt.'];
+            return ['success' => false, 'field' => 'checkoutEmail', 'error' => 'Please enter a valid email address, so we can send your receipt.'];
         }
         if (($d['fulfilment'] ?? 'delivery') === 'pickup') {
             // Collected from the shop: no delivery fee, and the shop is the address.
@@ -93,21 +93,21 @@ class OrderController
         } else {
             $zone = StoreListsController::zone($d['region']);
             if ($zone === null) {
-                return ['success' => false, 'error' => 'Please choose your delivery location.'];
+                return ['success' => false, 'field' => 'checkoutRegion', 'error' => 'Please choose your delivery location.'];
             }
             if (mb_strlen($d['address']) < 5) {
-                return ['success' => false, 'error' => 'Please enter your delivery address.'];
+                return ['success' => false, 'field' => 'checkoutAddress', 'error' => 'Please enter your delivery address.'];
             }
         }
         if (!in_array($d['payment_method'], ['momo', 'card'], true)) {
-            return ['success' => false, 'error' => 'Please choose a payment method.'];
+            return ['success' => false, 'field' => 'coPayment', 'error' => 'Please choose a payment method.'];
         }
         if ($d['payment_method'] === 'momo' && !PaystackController::enabled()) {
             if (!array_key_exists($d['momo_provider'], MOMO_PROVIDERS)) {
-                return ['success' => false, 'error' => 'Please choose your Mobile Money network.'];
+                return ['success' => false, 'field' => 'coPayment', 'error' => 'Please choose your Mobile Money network.'];
             }
             if (!preg_match('/^[0-9+\-\s]{7,15}$/', $d['momo_number'])) {
-                return ['success' => false, 'error' => 'Please enter the Mobile Money number to charge.'];
+                return ['success' => false, 'field' => 'momoNumber', 'error' => 'Please enter the Mobile Money number to charge.'];
             }
         } else {
             $d['momo_provider'] = null;

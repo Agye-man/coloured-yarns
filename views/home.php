@@ -31,8 +31,15 @@ foreach ($newest as $p) {   // fewer than five categories: fill up with other cl
     }
 }
 
-$newIn = array_slice($newest, 0, 12);   // the New in carousel
-$collections = array_slice((new CollectionController())->forShop(), 0, 3);
+// The New in carousel: the pieces marked New (like the New In page), newest first. If only a few are
+// marked, the newest other pieces fill the row up to four.
+$newIn = array_values(array_filter($newest, fn ($p) => $p['product_badge'] === 'New'));
+foreach ($newest as $p) {
+    if (count($newIn) >= 4) break;
+    if ($p['product_badge'] !== 'New') $newIn[] = $p;
+}
+$newIn = array_slice($newIn, 0, 12);
+$collections = (new CollectionController())->forShop();   // every one, in the ring carousel
 
 require __DIR__ . '/layout/header.php';
 ?>
@@ -94,15 +101,24 @@ require __DIR__ . '/layout/header.php';
           <h2 class="section-title">The Collections</h2>
           <a class="hm-more" href="<?= url('views/collections.php') ?>">All collections <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
         </div>
-        <div class="hm-col-grid">
-          <?php foreach ($collections as $c): $cover = CollectionController::coverUrl($c); $count = count($c['products']); ?>
-            <a class="hm-col" href="<?= e(CollectionController::url($c['slug'])) ?>">
+      </div>
+
+      <!--
+        A ring of collections: the one in the middle pops out, its neighbours peek in at the sides.
+        Swipe, drag, the arrows, the arrow keys or the dots turn it; after the last comes the first.
+        Without JavaScript the cards are a row that scrolls sideways.
+      -->
+      <div class="hm-ring" data-ring aria-roledescription="carousel" aria-label="Collections">
+        <div class="hm-ring-track">
+          <?php foreach ($collections as $i => $c): $cover = CollectionController::coverUrl($c); $count = count($c['products']); ?>
+            <a class="hm-col hm-ring-slide" href="<?= e(CollectionController::url($c['slug'])) ?>"
+               aria-roledescription="slide" aria-label="<?= e($c['name']) ?>, <?= $i + 1 ?> of <?= count($collections) ?>">
               <div class="hm-col-pic<?= $cover !== '' ? ' has-cover' : '' ?>">
                 <?php if ($cover !== ''): ?>
-                  <img src="<?= e($cover) ?>" alt="" loading="lazy" />
+                  <img src="<?= e($cover) ?>" alt="" draggable="false" loading="lazy" />
                 <?php else: ?>
                   <?php foreach (array_slice($c['products'], 0, 3) as $p): ?>
-                    <img src="<?= e(product_img($p['product_image'])) ?>" alt="" loading="lazy" />
+                    <img src="<?= e(product_img($p['product_image'])) ?>" alt="" draggable="false" loading="lazy" />
                   <?php endforeach; ?>
                 <?php endif; ?>
               </div>
@@ -112,6 +128,15 @@ require __DIR__ . '/layout/header.php';
             </a>
           <?php endforeach; ?>
         </div>
+        <?php if (count($collections) > 1): ?>
+          <button type="button" class="hm-ring-arrow is-prev" data-ring-step="-1" aria-label="Previous collection"><i class="ri-arrow-left-line"></i></button>
+          <button type="button" class="hm-ring-arrow is-next" data-ring-step="1" aria-label="Next collection"><i class="ri-arrow-right-line"></i></button>
+          <div class="hm-ring-dots" role="group" aria-label="Choose a collection">
+            <?php foreach ($collections as $i => $c): ?>
+              <button type="button" class="hm-ring-dot" data-ring-go="<?= $i ?>" aria-label="<?= e($c['name']) ?>"></button>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
     </section>
   <?php endif; ?>

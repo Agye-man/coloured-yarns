@@ -13,9 +13,9 @@ $status = post_str('status', 20);
 $result = (new OrderController())->changeStatus($orderId, $status);
 if ($result['success']) {
     EmailController::orderStatus($orderId, $status);   // tell the customer by email
-    flash('success', 'Order #' . $result['order_ref'] . ' is now ' . $status . '. The customer has been emailed.');
+    flash('success', 'Order #' . $result['order_ref'] . ' is now ' . $status . '. The customer has been emailed.', 'orderNext');
 } else {
-    flash('error', $result['error']);
+    flash('error', $result['error'], 'orderNext');
 }
 // Buttons on a custom order's page come back to that page.
 $customBack = int_param($_POST, 'back_custom');

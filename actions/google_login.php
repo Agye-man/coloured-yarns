@@ -7,7 +7,7 @@ if (is_logged_in()) {
     redirect('index.php');
 }
 if (!GoogleAuthController::enabled()) {
-    flash('error', 'Google sign-in isn\'t available yet. Please use your email.');
+    flash('error', 'Google sign-in isn\'t available yet. Please use your email.', 'loginForm');
     redirect('views/login.php');
 }
 header('Location: ' . (new GoogleAuthController())->startUrl());

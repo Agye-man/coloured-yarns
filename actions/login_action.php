@@ -13,7 +13,7 @@ $result = (new CustomerController())->login($email, $password);
 
 if (!$result['success']) {
     keep_old(['email' => $email]);
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'loginForm');
     redirect('views/login.php');
 }
 
@@ -28,6 +28,5 @@ $_SESSION['user_role'] = (int) $customer['user_role'];
 (new CartController())->mergeGuestData((int) $customer['customer_id'], shopper_key());
 clear_old();
 
-flash('success', 'Signed in. Welcome back, ' . explode(' ', $customer['customer_name'])[0] . '!');
-
+// No "welcome back" message: the account icon in the header already shows they are signed in.
 redirect(after_auth_url());

@@ -6,6 +6,8 @@ require_once __DIR__ . '/../classes/ProductClass.php';
  * Controller: the gift box builder.
  * The box being built lives in the session until the shopper adds it to the bag:
  *   $_SESSION['gift_box'] = ['size' => 2|3|4|null, 'items' => [['p_id' => int, 'size' => string, 'color_id' => int|null], ...]]
+ * A box opened again from the bag ("Edit box") also keeps 'replaces' (its box_id) and 'tag' (names, note,
+ * hide prices). The bag keeps the old box until the edited one is closed, so leaving half-way loses nothing.
  * Box sizes (GIFT_BOX_SIZES): 2 pieces is Small, 3 Medium, 4 Large. The shopper can pick one ('size'), or not;
  * either way the box grows to fit when more pieces go in. A box closes once every space is filled.
  * Only ids are stored; product details are looked up fresh every time, so prices and stock are always current.
@@ -118,6 +120,28 @@ class GiftBoxController
         $_SESSION['gift_box'] = ['size' => null, 'items' => []];
     }
 
+    /** Open a box from the bag again in the builder, with its pieces, names and note. */
+    public function editFromBag(int $boxId, ?int $customerId, string $ip): array
+    {
+        $saved = $this->cart->getGiftBox($boxId, $customerId, $ip);
+        if ($saved === null) {
+            return self::result('error', 'That gift box is no longer in your bag.');
+        }
+        $box = $saved['box'];
+        $_SESSION['gift_box'] = [
+            'size'     => (int) $box['box_size'],
+            'items'    => $saved['pieces'],
+            'replaces' => $boxId,
+            'tag'      => [
+                'to'          => (string) ($box['gift_to'] ?? ''),
+                'from'        => (string) ($box['gift_from'] ?? ''),
+                'message'     => (string) ($box['gift_message'] ?? ''),
+                'hide_prices' => (bool) $box['hide_prices'],
+            ],
+        ];
+        return self::result('', '');   // the page heading says the box is being edited
+    }
+
     /**
      * The box as the page shows it: size and each piece with its product details.
      * Pieces whose product was deleted since are dropped.
@@ -166,6 +190,8 @@ class GiftBoxController
             'ready'       => $count >= $size,               // every space filled: the box can close
             'full'        => $count >= self::maxPieces(),   // no room for another piece
             'new_index'   => $newIndex,
+            'replaces'    => (int) ($draft['replaces'] ?? 0),   // editing a box from the bag
+            'tag'         => ($draft['tag'] ?? []) + ['to' => '', 'from' => '', 'message' => '', 'hide_prices' => false],
         ];
     }
 
@@ -219,7 +245,11 @@ class GiftBoxController
             $customerId,
             $ip
         );
+        if ($box['replaces'] > 0) {
+            $this->cart->removeGiftBox($box['replaces'], $customerId, $ip);   // the edited box takes its place
+        }
         $this->startOver();
-        return self::result('success', 'Your ' . $box['name'] . ' is wrapped and ready for checkout.') + ['box_id' => $boxId];
+        $done = $box['replaces'] > 0 ? 'Your ' . $box['name'] . ' is updated and ready for checkout.' : 'Your ' . $box['name'] . ' is wrapped and ready for checkout.';
+        return self::result('success', $done) + ['box_id' => $boxId];
     }
 }

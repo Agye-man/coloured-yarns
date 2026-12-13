@@ -37,12 +37,12 @@ class SignupController
         unset($_SESSION[self::SESSION_KEY]);
     }
 
-    /** @return array{success:bool, error?:string} */
+    /** @return array{success:bool, error?:string, field?:string} field: the form field the error belongs to */
     public function start(array $data): array
     {
-        $error = (new CustomerController())->validateRegistration($data);
-        if ($error !== null) {
-            return ['success' => false, 'error' => $error];
+        $problem = (new CustomerController())->validateRegistration($data);
+        if ($problem !== null) {
+            return ['success' => false] + $problem;
         }
         $pending = [
             'first_name'   => $data['first_name'],
@@ -52,7 +52,8 @@ class SignupController
             'phone'        => $data['phone'],
             'pass_hash'    => password_hash($data['password'], PASSWORD_BCRYPT),
         ];
-        return $this->sendCode($pending);
+        // Sending problems (wait a minute, too many codes, address bounced) are about the email address.
+        return $this->sendCode($pending) + ['field' => 'registerEmail'];
     }
 
     /** @return array{success:bool, error?:string} */

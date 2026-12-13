@@ -2,9 +2,11 @@
 -- Coloured Yarns and More - database: colouredyarns
 --
 -- A fresh install: every table, plus the shop's categories, products, sizes, colours,
--- photos, collections, delivery areas and settings, and one admin account
--- (admin@colouredyarns.com; the password is given in the project report).
--- No orders, customers, bags or tokens are included.
+-- photos, collections, delivery areas and settings.
+-- No accounts, orders, bags or tokens are included.
+--
+-- To make an admin after importing: sign up on the site, then run
+--   UPDATE cy_customer SET user_role = 1 WHERE customer_email = 'your@email.com';
 --
 -- Import with:   mysql -u root < database/colouredyarns.sql
 -- or in phpMyAdmin: Import this file.
@@ -716,8 +718,5 @@ INSERT INTO `cy_site_settings` VALUES ('festive_on','0','2026-12-12 22:49:58');
 INSERT INTO `cy_site_settings` VALUES ('festive_snow','1','2026-12-05 19:24:48');
 INSERT INTO `cy_site_settings` VALUES ('festive_snowmen','1','2026-12-05 19:24:48');
 INSERT INTO `cy_site_settings` VALUES ('free_delivery_over','0','2026-12-12 00:04:03');
-
--- Admin account (user_role 1). More admins: sign up on the site, then set user_role = 1.
-INSERT INTO `cy_customer` VALUES (1,'Store Admin','admin@colouredyarns.com','$2y$10$Qduq3Cr/UZ//Um8doA2w9uB9lA1Oi5MYS0kpTI3YlrNmyReDj1vQq',NULL,'Ghana','Accra Metro','+233 200000000',NULL,NULL,1,'2026-12-02 16:11:52');
 
 SET FOREIGN_KEY_CHECKS = 1;

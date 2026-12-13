@@ -137,7 +137,7 @@ require __DIR__ . '/../layout/admin_header.php';
               <div class="admin-actions">
                 <a class="btn-action edit" href="<?= url('views/admin/tailors.php?edit_id=' . $tid) ?>#tailorForm" title="Edit tailor"><i class="ri-edit-line"></i></a>
                 <?php if ((int) $t['total_jobs'] === 0): ?>
-                  <form action="<?= url('actions/tailor_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Remove <?= e($t['tailor_name']) ?> from your tailors?">
+                  <form action="<?= url('actions/tailor_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm-ok="Remove" data-confirm="Remove <?= e($t['tailor_name']) ?> from your tailors?">
                     <?= csrf_field() ?>
                     <input type="hidden" name="op" value="delete" />
                     <input type="hidden" name="tailor_id" value="<?= $tid ?>" />

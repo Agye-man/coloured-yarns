@@ -18,7 +18,7 @@ $result = $ctrl->updateProfile($customerId, [
     'address'    => post_str('address', 255),
 ]);
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'profileForm');
     redirect('views/account/my_account.php');
 }
 $_SESSION['customer_name'] = $result['name'];
@@ -26,7 +26,7 @@ $_SESSION['customer_name'] = $result['name'];
 // Optional new profile photo.
 $upload = save_uploaded_image('avatar', 'customers');
 if (!$upload['ok']) {
-    flash('error', 'Your details were saved, but the photo was not: ' . $upload['error']);
+    flash('error', 'Your details were saved, but the photo was not: ' . $upload['error'], 'avatarFileInput');
     redirect('views/account/my_account.php');
 }
 if ($upload['file'] !== null) {
@@ -35,5 +35,5 @@ if ($upload['file'] !== null) {
     delete_uploaded_image($old, 'customers');
 }
 
-flash('success', 'Account details updated.');
+flash('success', 'Account details updated.', 'profileForm');
 redirect('views/account/my_account.php');

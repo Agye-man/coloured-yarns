@@ -1,5 +1,5 @@
 /**
- * Page behaviour only: drawers, sliders, accordions, option pickers, checkout steps, toasts.
+ * Page behaviour only: drawers, sliders, accordions, option pickers, checkout steps, messages.
  * All data changes go through normal forms to PHP actions.
  */
 (function () {
@@ -8,27 +8,83 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-  // ---------- Toasts (flash messages from PHP) ----------
-  function showToast(message, type) {
-    const container = $('#toastContainer');
-    if (!container || !message) return;
+  // ---------- Messages, shown where they belong (flash() in core.php) ----------
+  // at = a field id: the message goes under that field, like the browser-side checks.
+  // at = a form / area id (or data-notice="..."): a small note at the top of that block.
+  // at = an element (from script on this page): a note just after it, or inside at the top with where = 'prepend'.
+  // Nothing (or nothing found): a note under the page title.
+  const reveal = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < 90 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  function placeNotice(message, type, at, where) {
+    if (!message) return;
+    type = type || 'info';
+    const slot = typeof at === 'string' && at !== '' && document.querySelector('.field-error[data-for="' + CSS.escape(at) + '"]');
+    if (slot) {
+      slot.textContent = message;
+      slot.classList.toggle('is-hint', type !== 'error');
+      const field = document.getElementById(at);
+      if (field && type === 'error') {
+        field.classList.add('has-error');
+        field.setAttribute('aria-invalid', 'true');
+        field.addEventListener('input', () => {
+          slot.textContent = '';
+          field.classList.remove('has-error');
+          field.removeAttribute('aria-invalid');
+        }, { once: true });
+      }
+      reveal(slot);
+      return;
+    }
+
+    let host = at instanceof Element ? at
+      : (typeof at === 'string' && at !== '' ? (document.getElementById(at) || $('[data-notice="' + CSS.escape(at) + '"]')) : null);
+    let place = at instanceof Element ? (where || 'after') : 'prepend';
+    // A field with no error slot under it: the note goes just below the field's own group.
+    if (host && host.matches('input, select, textarea')) {
+      if (type === 'error') host.classList.add('has-error');
+      host = host.closest('.checkout-form-group, .form-group-admin, .cr-qty, label, .form-group, .catx-field') || host;
+      place = 'after';
+    }
+    if (!host) host = $('[data-notice="page"]');
+    if (!host) {
+      // Under the page title (and the line under it, if there is one).
+      const title = $('main h1, .page-container h1, .admin-content h1, h1');
+      if (title) {
+        host = title.nextElementSibling && title.nextElementSibling.matches('.page-lead, p') ? title.nextElementSibling : title;
+        place = 'after';
+      }
+    }
+    if (!host) host = $('main') || document.body;
+
     const icons = { error: 'ri-error-warning-line', info: 'ri-information-line', success: 'ri-checkbox-circle-line' };
-    const toast = document.createElement('div');
-    toast.className = 'toast ' + (type || 'success');
+    const note = document.createElement('div');
+    note.className = 'cy-notice is-' + type;
+    note.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const icon = document.createElement('i');
-    icon.className = (icons[type] || icons.success) + ' toast-icon';
+    icon.className = icons[type] || icons.info;
+    icon.setAttribute('aria-hidden', 'true');
     const text = document.createElement('span');
-    text.className = 'toast-message';
     text.textContent = message;
-    toast.append(icon, text);
-    container.appendChild(toast);
-    setTimeout(() => toast.classList.add('show'), 10);
-    setTimeout(() => {
-      toast.classList.remove('show');
-      setTimeout(() => toast.remove(), 400);
-    }, 4500);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'cy-notice-close';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.innerHTML = '<i class="ri-close-line" aria-hidden="true"></i>';
+    close.addEventListener('click', () => note.remove());
+    note.append(icon, text, close);
+
+    // One note per block: a newer one replaces the last.
+    const old = place === 'after' ? host.nextElementSibling : host.firstElementChild;
+    if (old && old.classList.contains('cy-notice')) old.remove();
+    if (place === 'after') host.after(note); else host.prepend(note);
+    reveal(note);
+    if (type !== 'error') setTimeout(() => note.classList.add('is-fading'), 7000);
+    if (type !== 'error') setTimeout(() => note.remove(), 7600);
   }
-  (window.CY_FLASHES || []).forEach((f) => showToast(f.message, f.type));
+  window.cyNotice = placeNotice;
+  (window.CY_FLASHES || []).forEach((f) => placeNotice(f.message, f.type, f.at));
 
   // ---------- Header ----------
   const header = $('#mainHeader');
@@ -302,7 +358,7 @@
     };
     bind('#purchaseQtyDec', () => { if (+input.value > 1) setQty(+input.value - 1); });
     bind('#purchaseQtyInc', () => {
-      if (+input.value >= max) { showToast('Only ' + max + ' available in this size.', 'info'); return; }
+      if (+input.value >= max) { placeNotice('Only ' + max + ' available in this size.', 'info', $('#purchaseQtyInc').parentElement); return; }
       setQty(+input.value + 1);
     });
 
@@ -528,8 +584,8 @@
       if (repPeriod.value !== 'custom') return;
       const from = $('#repFrom').value;
       const to = $('#repTo').value;
-      if (!from || !to) { e.preventDefault(); showToast('Please choose both a start and an end date.', 'error'); return; }
-      if (to < from) { e.preventDefault(); showToast('The end date must be on or after the start date.', 'error'); }
+      if (!from || !to) { e.preventDefault(); placeNotice('Please choose both a start and an end date.', 'error', repPeriod.form, 'prepend'); return; }
+      if (to < from) { e.preventDefault(); placeNotice('The end date must be on or after the start date.', 'error', repPeriod.form, 'prepend'); }
     });
   }
 
@@ -800,12 +856,12 @@
       }
       initFinish();
 
-      // Show the toasts the server set for this step.
+      // Show the messages the server set for this step.
       const flashScript = Array.from(doc.scripts).find((sc) => sc.textContent.includes('CY_FLASHES'));
       if (flashScript) {
         const match = flashScript.textContent.match(/CY_FLASHES = (\[.*?\]);/s);
         if (match) {
-          try { JSON.parse(match[1]).forEach((f) => showToast(f.message, f.type)); } catch (err) { /* ignore */ }
+          try { JSON.parse(match[1]).forEach((f) => placeNotice(f.message, f.type, f.at)); } catch (err) { /* ignore */ }
         }
       }
       return true;
@@ -818,7 +874,7 @@
       e.preventDefault();
 
       const button = e.submitter || form.querySelector('button[type="submit"]');
-      if (button && button.dataset.confirmReset && !window.confirm(button.dataset.confirmReset)) return;
+      if (button && button.dataset.confirmReset && !(await window.cyConfirm(button.dataset.confirmReset, button.dataset.confirmOk))) return;
       if (giftPage.classList.contains('is-busy')) return;
 
       giftPage.classList.add('is-busy');
@@ -887,12 +943,13 @@
         return;
       }
       if (!data.ok) throw new Error(data.message);
+      // No message: the filled heart (and the header heart) already show it was saved.
       paintWishlist(form, data.added);
       paintHeaderHeart(data.count);
-      showToast(data.message, data.type);
     } catch (err) {
       paintWishlist(form, wasOn);
-      showToast((err && err.message) || 'Could not update your wishlist. Please try again.', 'error');
+      // On the product page the note sits under the button; on a product card, under the page title.
+      placeNotice((err && err.message) || 'Could not update your wishlist. Please try again.', 'error', form.closest('.purchase-form, #purchaseForm') ? form : null);
     } finally {
       form.dataset.busy = '';
     }
@@ -1017,7 +1074,7 @@
       const todo = changed();
       if (!todo.length) {
         e.preventDefault();
-        showToast('No changes to save yet.', 'info');
+        placeNotice('No changes to save yet.', 'info', stockForm, 'prepend');
         return;
       }
       const bad = todo.find((i) => !/^\d{1,5}$/.test(i.value.trim()));
@@ -1026,7 +1083,7 @@
         bad.closest('tr').hidden = false;
         bad.closest('tbody').hidden = false;
         bad.focus();
-        showToast('Stock must be a whole number (0 or more).', 'error');
+        placeNotice('Stock must be a whole number (0 or more).', 'error', stockForm, 'prepend');
         return;
       }
       // Send only the changed cells.
@@ -1079,12 +1136,12 @@
       const form = e.target.closest('form.js-quick-product');
       if (!form || !window.fetch) return;
       e.preventDefault();
-      if (!form.classList.contains('is-dirty')) { showToast('Nothing changed on this row.', 'info'); return; }
+      if (!form.classList.contains('is-dirty')) { placeNotice('Nothing changed on this row.', 'info', form); return; }
       const bad = fields(form).find((f) => !f.checkValidity());
       if (bad) {
         bad.closest('.catx-field').classList.add('is-invalid');
         bad.focus();
-        showToast('Please check the ' + bad.closest('.catx-field').querySelector('span').textContent.toLowerCase() + '.', 'error');
+        placeNotice('Please check the ' + bad.closest('.catx-field').querySelector('span').textContent.toLowerCase() + '.', 'error', form);
         return;
       }
       form.classList.add('is-busy');
@@ -1106,9 +1163,9 @@
         form.classList.add('is-saved');
         $('.catx-save', form).textContent = 'Saved';
         setTimeout(() => { form.classList.remove('is-saved'); $('.catx-save', form).textContent = 'Save'; }, 1800);
-        showToast(data.message, 'success');
+        // No message: the button itself says "Saved".
       } catch (err) {
-        showToast((err && err.message) || 'Could not save. Please refresh the page and try again.', 'error');
+        placeNotice((err && err.message) || 'Could not save. Please refresh the page and try again.', 'error', form);
       } finally {
         form.classList.remove('is-busy');
       }
@@ -1131,7 +1188,86 @@
   // ---------- Confirm before destructive actions ----------
   $$('form.js-confirm').forEach((form) => {
     form.addEventListener('submit', (e) => {
-      if (!window.confirm(form.dataset.confirm || 'Are you sure?')) e.preventDefault();
+      window.cyConfirmSubmit(e, form, form.dataset.confirm || 'Are you sure?', form.dataset.confirmOk);
     });
+  });
+
+  // ---------- Ring carousel ([data-ring]: the collections on the home page) ----------
+  // Each slide gets --d, its shortest distance round the ring from the one in the middle, so after
+  // the last comes the first again (both ways). Swipe/drag, the arrows, the arrow keys, the dots or a
+  // tap on a side slide turn it; a tap on the middle slide follows its link.
+  $$('[data-ring]').forEach((ring) => {
+    const slides = Array.from(ring.firstElementChild.children);
+    const dots = $$('[data-ring-go]', ring);
+    const n = slides.length;
+    if (!n) return;
+    let current = 0;
+
+    const show = (i, pop = true) => {
+      current = ((i % n) + n) % n;
+      slides.forEach((slide, k) => {
+        let d = k - current;
+        if (d > n / 2) d -= n;          // the short way round
+        if (d < -n / 2) d += n;
+        slide.style.setProperty('--d', d);
+        slide.classList.toggle('is-active', d === 0);
+        slide.classList.toggle('is-near', Math.abs(d) === 1);
+        slide.classList.toggle('is-far', Math.abs(d) === 2);
+        slide.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
+        slide.tabIndex = d === 0 ? 0 : -1;
+        slide.classList.remove('is-pop');
+      });
+      if (pop && n > 1) {
+        void slides[current].offsetWidth;   // restart the pop animation
+        slides[current].classList.add('is-pop');
+      }
+      dots.forEach((dot, k) => {
+        dot.classList.toggle('is-active', k === current);
+        dot.setAttribute('aria-current', k === current ? 'true' : 'false');
+      });
+    };
+
+    ring.classList.add('is-ring');
+    ring.tabIndex = 0;
+    show(0, false);
+
+    $$('[data-ring-step]', ring).forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.ringStep))));
+    dots.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.ringGo))));
+    ring.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+    });
+
+    // Swipe / drag. A short tap still follows the link (middle slide) or brings a side slide in.
+    let startX = null;
+    let moved = 0;
+    ring.addEventListener('pointerdown', (e) => {
+      if (n < 2 || e.button !== 0 || e.target.closest('button')) return;
+      startX = e.clientX;
+      moved = 0;
+    });
+    ring.addEventListener('pointermove', (e) => {
+      if (startX === null) return;
+      moved = e.clientX - startX;
+      if (Math.abs(moved) > 6) {
+        ring.classList.add('is-dragging');
+        ring.style.setProperty('--drag', moved + 'px');
+      }
+    });
+    const endDrag = () => {
+      if (startX === null) return;
+      startX = null;
+      ring.classList.remove('is-dragging');
+      ring.style.removeProperty('--drag');
+      if (moved < -50) show(current + 1);
+      else if (moved > 50) show(current - 1);
+    };
+    ring.addEventListener('pointerup', endDrag);
+    ring.addEventListener('pointercancel', endDrag);
+    ring.addEventListener('pointerleave', endDrag);
+    slides.forEach((slide, k) => slide.addEventListener('click', (e) => {
+      if (Math.abs(moved) > 6) { e.preventDefault(); return; }   // it was a swipe, not a tap
+      if (k !== current) { e.preventDefault(); show(k); }
+    }));
   });
 })();

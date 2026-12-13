@@ -25,6 +25,7 @@ $products = $productCtrl->getProducts([
     'max_price'     => $maxPrice,
     'in_stock_only' => $inStockOnly,
     'sort'          => $sort,
+    'new_only'      => $sort === 'newest',   // "New In" shows only pieces with the New badge, newest first
 ]);
 
 $state = ['section' => $section, 'type' => $types, 'min' => $minPrice, 'max' => $maxPrice, 'sort' => $sort, 'in_stock' => $inStockOnly ? 1 : 0];
@@ -60,7 +61,7 @@ if ($section === 'accessories' && !$types) {
         : 'Handmade ' . mb_strtolower($onlyCat) . ' in tie-dye, batik and wax print, cut and sewn in Ghana.';
 } elseif ($sort === 'newest' && !$types && $section === 'all') {
     $heading = 'New In';
-    $intro = 'The latest pieces from our workshop, newest first.';
+    $intro = 'Our latest pieces, fresh from the workshop.';
 } else {
     $heading = $section === 'all' ? 'Shop All' : $sections[$section];
     $intro = 'Hand-dyed tie-dye, batik and wax print pieces, and beaded bags, made in Ghana.';
@@ -164,12 +165,12 @@ require __DIR__ . '/layout/header.php';
               <input type="range" class="sf-range js-filter-auto" id="priceRangeSlider" min="0" max="<?= $priceCeiling ?>" step="5" value="<?= $maxPrice ?>" aria-label="Maximum price" />
               <div class="sf-price-row">
                 <label class="sf-price-input">
-                  <span><?= e(CURRENCY_SYMBOL) ?></span>
+                  <span><?= e(CY_CURRENCY) ?></span>
                   <input type="number" name="min" id="priceMinInput" value="<?= $minPrice ?>" min="0" max="<?= $priceCeiling ?>" class="js-filter-auto" aria-label="Minimum price" />
                 </label>
                 <span class="sf-price-divider">to</span>
                 <label class="sf-price-input">
-                  <span><?= e(CURRENCY_SYMBOL) ?></span>
+                  <span><?= e(CY_CURRENCY) ?></span>
                   <input type="number" name="max" id="priceMaxInput" value="<?= $maxPrice ?>" min="0" max="<?= $priceCeiling ?>" class="js-filter-auto" aria-label="Maximum price" />
                 </label>
               </div>

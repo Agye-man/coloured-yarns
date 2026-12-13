@@ -32,15 +32,9 @@
 }
 .auth-logo {
   display: inline-block;
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 1.95rem;         /* about the width of the form column */
-  letter-spacing: 0;
   line-height: 1;
   color: var(--text-dark);
   text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
   align-self: center;
   margin-bottom: 30px;
 }
@@ -181,7 +175,7 @@
 
 @media (max-width: 480px) {
   .auth-shell { justify-content: flex-start; padding-top: 72px; }
-  .auth-logo { font-size: 1.4rem; }
+  .auth-logo .brand { font-size: 14px; }
 }
 
 /* "Forgot password?" under the password box on the login page */

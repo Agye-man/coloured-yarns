@@ -30,7 +30,7 @@ $result = (new OrderController())->placeOrder($data, current_customer_id(), shop
 
 if (!$result['success']) {
     keep_old($data);
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'checkoutForm');
     redirect('views/checkout.php' . ($customId > 0 ? '?custom=' . $customId : ($boxId > 0 ? '?box=' . $boxId : '')));
 }
 
@@ -45,7 +45,7 @@ if (PaystackController::enabled()) {
         header('Location: ' . $start['url']);
         exit;
     }
-    flash('error', $start['error']);
+    flash('error', $start['error'], 'osPay');
     redirect('views/order_success.php?ref=' . urlencode($result['order_ref']));
 }
 

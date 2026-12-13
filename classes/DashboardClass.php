@@ -55,7 +55,7 @@ class DashboardClass extends Database
     public function popularProducts(string $from, string $to, int $limit): array
     {
         return $this->fetchAll(
-            "SELECT d.product_id, MAX(d.product_title) AS product_title,
+            "SELECT MAX(d.product_id) AS product_id, MAX(d.product_title) AS product_title,
                     COALESCE(MAX(p.product_image), MAX(d.product_image)) AS product_image,
                     SUM(d.qty) AS pieces, SUM(d.qty * d.unit_price) AS revenue
                FROM cy_orderdetails d

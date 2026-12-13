@@ -25,11 +25,11 @@ if ($op === 'quote') {
     $result = $ctrl->sendQuote($requestId, $price, $leadTime, $note);
     if (!$result['success']) {
         keep_old(['price' => $price, 'lead_time' => $leadTime, 'note' => $note]);
-        flash('error', $result['error']);
+        flash('error', $result['error'], 'ctQuote');
         redirect($back);
     }
     EmailController::customQuote($requestId);
-    flash('success', 'Quote sent and emailed to the customer. They can now accept and pay from their account.');
+    flash('success', 'Quote sent and emailed to the customer. They can now accept and pay from their account.', 'orderNext');
     redirect($back);
 }
 
@@ -37,9 +37,9 @@ if ($op === 'assign') {
     require_once APP_ROOT . '/controllers/TailorController.php';
     $result = (new TailorController())->assign($requestId, int_param($_POST, 'tailor_id'));
     if (!$result['success']) {
-        flash('error', $result['error']);
+        flash('error', $result['error'], 'ctAssign');
     } else {
-        flash('success', $result['tailor'] ? 'Given to ' . $result['tailor']['tailor_name'] . '.' : 'Tailor removed from this job.');
+        flash('success', $result['tailor'] ? 'Given to ' . $result['tailor']['tailor_name'] . '.' : 'Tailor removed from this job.', 'ctAssign');
     }
     redirect($back . '#tailor');
 }
@@ -49,7 +49,7 @@ if ($op === 'decline') {
     if ($result['success']) {
         EmailController::customDeclined($requestId);
     }
-    flash($result['success'] ? 'info' : 'error', $result['success'] ? 'Request declined. The customer has been emailed.' : $result['error']);
+    flash($result['success'] ? 'info' : 'error', $result['success'] ? 'Request declined. The customer has been emailed.' : $result['error'], $result['success'] ? null : 'ctDecline');
     redirect($back);
 }
 

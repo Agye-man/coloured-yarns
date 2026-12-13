@@ -1,5 +1,4 @@
 /* Home page (views/home.php). */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap');
 
 /* ---------- Hero: real garments standing on the shop's name ---------- */
 .hm-hero { background: var(--bg-secondary); padding: 44px 0 56px; overflow: hidden; }
@@ -63,14 +62,18 @@
 .hm-track:focus-visible { outline: 2px solid var(--text-dark); outline-offset: 4px; }
 .hm-slide { scroll-snap-align: start; min-width: 0; }
 
-/* ---------- Collections: three garments from each, on linen ---------- */
-.hm-collections { background: #fff; padding-top: 0; }
-.hm-col-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+/* ---------- Collections: three garments from each, floating on the page (no card) ---------- */
+.hm-collections { background: #fff; padding-top: 0; overflow: hidden; }
 .hm-col { display: flex; flex-direction: column; color: inherit; text-decoration: none; }
 .hm-col-pic {
-  display: flex; justify-content: center; align-items: flex-end; aspect-ratio: 4 / 3.4; padding: 18px 10px 0;
-  background: var(--bg-secondary); overflow: hidden;
+  position: relative; display: flex; justify-content: center; align-items: flex-end; aspect-ratio: 4 / 3.4; padding: 0 10px 14px;
 }
+/* A soft shadow on the "floor" under the garments, so they look like they hover above it. */
+.hm-col-pic::after {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: 0; height: 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(26, 26, 26, 0.16), transparent); transition: transform .6s ease, opacity .6s ease;
+}
+.hm-col-pic.has-cover::after { display: none; }
 .hm-col-pic img { width: 40%; margin: 0 -4%; aspect-ratio: 3 / 4; object-fit: contain; mix-blend-mode: multiply; transition: transform .4s ease; }
 .hm-col-pic img:nth-child(2) { width: 46%; position: relative; z-index: 1; }
 .hm-col-pic.has-cover { padding: 0; }
@@ -83,6 +86,76 @@
 .hm-col-tagline { margin: 0 0 10px; font-size: 0.85rem; color: var(--text-muted); }
 .hm-col-count { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dark); }
 .hm-col:hover .hm-col-count { color: var(--accent-terracotta); }
+
+/* The ring (js/main.js, [data-ring]): every card sits in the same grid cell; JavaScript gives each
+   one --d, its place round the ring (0 = the middle, -1 / 1 = the neighbours), and the transform moves it there. */
+.hm-ring {
+  --slide-w: min(400px, 34vw);
+  --gap: calc(var(--slide-w) * 0.92);
+  position: relative; padding: 10px 0 0;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.hm-ring:focus-visible { outline: 2px solid var(--accent-terracotta); outline-offset: 4px; }
+.hm-ring-track { display: grid; justify-items: center; }
+.hm-ring-slide { grid-area: 1 / 1; width: var(--slide-w); -webkit-tap-highlight-color: transparent; }
+.hm-ring-slide:focus { outline: none; }
+.hm-ring-slide:focus-visible { outline: 2px solid var(--accent-terracotta); outline-offset: 6px; }
+.hm-ring.is-ring .hm-ring-slide {
+  transform: translateX(calc(var(--d, 0) * var(--gap) + var(--drag, 0px))) scale(0.66);
+  opacity: 0; pointer-events: none; z-index: 0;
+  transition: transform 0.65s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.45s ease;
+}
+.hm-ring.is-ring .hm-ring-slide.is-near { transform: translateX(calc(var(--d) * var(--gap) + var(--drag, 0px))) scale(0.8); opacity: 0.45; pointer-events: auto; z-index: 1; }
+.hm-ring.is-ring .hm-ring-slide.is-far { opacity: 0.15; }
+.hm-ring.is-ring .hm-ring-slide.is-active { transform: translateX(var(--drag, 0px)) scale(1); opacity: 1; pointer-events: auto; z-index: 2; }
+/* The middle collection hovers: its garments drift gently up and down, the shadow under them breathing with it. */
+.hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic img { animation: hm-hover 4.5s ease-in-out infinite; }
+.hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic img:nth-child(2) { animation-delay: -1.5s; }
+.hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic img:nth-child(3) { animation-delay: -3s; }
+.hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic::after { animation: hm-hover-shadow 4.5s ease-in-out infinite; }
+@keyframes hm-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes hm-hover-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.85); opacity: 0.7; } }
+.hm-ring-slide { align-items: center; text-align: center; }
+.hm-ring.is-ring .hm-ring-slide.is-active.is-pop { animation: hm-pop 0.65s cubic-bezier(0.22, 0.8, 0.24, 1); }
+.hm-ring.is-ring .hm-ring-slide:not(.is-active) .hm-col-count { visibility: hidden; }
+.hm-ring.is-dragging .hm-ring-slide { transition: none; }
+@keyframes hm-pop {
+  0% { transform: translateX(var(--drag, 0px)) scale(0.84); }
+  60% { transform: translateX(var(--drag, 0px)) scale(1.04); }
+  100% { transform: translateX(var(--drag, 0px)) scale(1); }
+}
+
+.hm-ring-arrow {
+  position: absolute; top: 38%; z-index: 3; width: 46px; height: 46px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid var(--border-light); color: var(--text-dark); font-size: 1.15rem; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); transition: var(--transition-fast);
+}
+.hm-ring.is-ring .hm-ring-arrow { display: inline-flex; }
+.hm-ring-arrow:hover { background: var(--text-dark); border-color: var(--text-dark); color: #fff; }
+.hm-ring-arrow.is-prev { left: max(16px, calc(50% - var(--slide-w) / 2 - 62px)); }
+.hm-ring-arrow.is-next { right: max(16px, calc(50% - var(--slide-w) / 2 - 62px)); }
+.hm-ring-dots { display: none; justify-content: center; gap: 10px; margin-top: 30px; }
+.hm-ring.is-ring .hm-ring-dots { display: flex; }
+.hm-ring-dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: var(--border-light); cursor: pointer; transition: var(--transition-fast); }
+.hm-ring-dot.is-active { background: var(--accent-terracotta); width: 24px; border-radius: 4px; }
+
+/* Without JavaScript: a row that scrolls sideways. */
+.hm-ring:not(.is-ring) .hm-ring-track { display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 24px; }
+.hm-ring:not(.is-ring) .hm-ring-slide { flex: 0 0 var(--slide-w); scroll-snap-align: center; }
+
+@media (max-width: 700px) {
+  .hm-ring { --slide-w: 72vw; --gap: calc(var(--slide-w) * 0.95); }
+  .hm-ring-arrow { width: 38px; height: 38px; top: 32%; }
+  .hm-ring-arrow.is-prev { left: 8px; }
+  .hm-ring-arrow.is-next { right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-ring.is-ring .hm-ring-slide { transition: opacity 0.2s ease; }
+  .hm-ring.is-ring .hm-ring-slide.is-active.is-pop,
+  .hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic img,
+  .hm-ring.is-ring .hm-ring-slide.is-active .hm-col-pic::after { animation: none; }
+}
 
 /* ---------- Visit us ---------- */
 .hm-visit { background: #fff; }
@@ -107,8 +180,6 @@
 }
 @media (max-width: 900px) {
   .hm-visit-inner { grid-template-columns: 1fr; gap: 32px; }
-  .hm-col-grid { grid-template-columns: 1fr 1fr; }
-  .hm-col-grid .hm-col:nth-child(3) { display: none; }
 }
 @media (max-width: 640px) {
   .hm-hero { padding: 28px 0 40px; }
@@ -123,8 +194,6 @@
   .hm-visit-actions .btn { flex: 1 1 100%; }
   .hm-actions { width: 100%; }
   .hm-actions .btn { flex: 1 1 100%; }
-  .hm-col-grid { grid-template-columns: 1fr; }
-  .hm-col-grid .hm-col:nth-child(3) { display: flex; }
   .hm-section-head { margin-bottom: 20px; }
   /* Phones: swipe; a bit of the next card peeks in so it's clear there's more. */
   .hm-arrows { display: none; }

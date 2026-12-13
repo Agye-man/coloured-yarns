@@ -14,7 +14,7 @@ if ($order === null || !OrderController::canAccess($order) || !PaystackControlle
 }
 $start = (new PaystackController())->paymentUrl($order);
 if (!$start['success']) {
-    flash('error', $start['error']);
+    flash('error', $start['error'], 'osPay');
     redirect('views/order_success.php?ref=' . urlencode($ref));
 }
 header('Location: ' . $start['url']);

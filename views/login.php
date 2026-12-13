@@ -15,7 +15,7 @@ require __DIR__ . '/layout/header.php';
   </a>
 
   <div class="auth-shell">
-    <a href="<?= url('index.php') ?>" class="auth-logo">COLOURED YARNS</a>
+    <a href="<?= url('index.php') ?>" class="auth-logo" aria-label="<?= e(SHOP_NAME) ?>, home"><?= brand_logo() ?></a>
 
     <h1 class="auth-title">Login</h1>
     <p class="auth-subtitle">Shop handmade pieces, save favourites to your wishlist and keep track of your orders.</p>

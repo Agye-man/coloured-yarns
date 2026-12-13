@@ -47,7 +47,7 @@ $fail = function (string $message) use ($data, $back): void {
         'is_visible'  => (string) $data['visible'],
         'product_ids' => $data['product_ids'],
     ]);
-    flash('error', $message);
+    flash('error', $message, 'collectionForm');   // top of the form being saved
     redirect($back);
 };
 if ($error !== null) {

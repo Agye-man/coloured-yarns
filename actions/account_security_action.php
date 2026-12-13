@@ -31,13 +31,13 @@ switch ($_POST['do'] ?? '') {
             redirect($back);
         }
         session_regenerate_id(true);
-        flash('success', 'Password changed. We\'ve emailed you to let you know.');
+        flash('success', 'Password changed. We\'ve emailed you to let you know.', 'passwordForm');
         redirect($back);
 
     case 'reset':
         $me = $ctrl->getCustomer($customerId);
         (new PasswordResetController())->requestLink($me['customer_email'] ?? '');
-        flash('success', 'We\'ve emailed a link to ' . ($me['customer_email'] ?? 'you') . ' to set a new password. It works for an hour.');
+        flash('success', 'We\'ve emailed a link to ' . ($me['customer_email'] ?? 'you') . ' to set a new password. It works for an hour.', 'passwordForm');
         redirect($back);
 
     case 'delete':

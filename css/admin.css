@@ -2,7 +2,6 @@
    Admin theme: clean white panels, plain-text sidebar, serif page titles.
    Loaded after style.css and additions.css on admin pages only, so it overrides them.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap');
 
 body.admin-theme {
   --adm-bg: #FFFFFF;
@@ -33,9 +32,8 @@ body.admin-theme .admin-brand {
   text-decoration: none; color: var(--adm-ink); margin-bottom: 44px;
   font-size: inherit; letter-spacing: 0;
 }
-/* Same wordmark as the storefront header (.logo-name), sized for the sidebar */
-.admin-brand-name { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; letter-spacing: 0.05em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
-.admin-brand-sub { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--adm-muted); }
+/* Same logo as the storefront header, sized for the sidebar; "Admin" replaces "Yarns & More" */
+body.admin-theme .admin-brand .brand { font-size: 10px; }
 
 body.admin-theme .admin-nav-menu { padding: 0; gap: 6px; }
 body.admin-theme .admin-nav-item,
@@ -254,7 +252,7 @@ a.dash-popular-name:hover { text-decoration: underline; text-underline-offset: 3
     overflow-x: auto; z-index: 20;
   }
   body.admin-theme .admin-brand { margin: 0; flex-shrink: 0; }
-  .admin-brand-sub { display: none; }
+  body.admin-theme .admin-brand .brand { font-size: 9px; }
   body.admin-theme .admin-nav-menu { flex-direction: row; gap: 16px; padding: 0; justify-content: flex-start; flex: none; }
   body.admin-theme .admin-nav-item { padding: 6px 0; font-size: 0.72rem; flex-direction: row; white-space: nowrap; }
   body.admin-theme .admin-nav-group { flex: none; }

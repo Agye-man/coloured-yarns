@@ -2,7 +2,7 @@
 
 PHP 8 MVC + MySQL version of the original Vite site (Downloads/CY).
 Database: `colouredyarns` (`database/colouredyarns.sql`). Site: http://localhost/colouredyarns/
-Admin login: `admin@colouredyarns.com` / `Admin@2026` (change it).
+Admin access: an account with `user_role = 1` in `cy_customer` (sign up, then set the role in phpMyAdmin).
 
 ## 1. Features we have now (converted from the Vite site)
 

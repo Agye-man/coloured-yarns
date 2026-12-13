@@ -24,7 +24,7 @@ require __DIR__ . '/layout/header.php';
   </a>
 
   <div class="auth-shell">
-    <a href="<?= url('index.php') ?>" class="auth-logo">COLOURED YARNS</a>
+    <a href="<?= url('index.php') ?>" class="auth-logo" aria-label="<?= e(SHOP_NAME) ?>, home"><?= brand_logo() ?></a>
 
     <h1 class="auth-title">Check your email</h1>
     <p class="auth-subtitle">We sent a 6-digit code to <strong><?= e($pending['email']) ?></strong>. Type it below to finish creating your account.</p>

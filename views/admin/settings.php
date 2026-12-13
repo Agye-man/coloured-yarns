@@ -31,7 +31,7 @@ require __DIR__ . '/../layout/admin_header.php';
       </div>
 
       <div class="set-field set-field--inline">
-        <label for="freeDeliveryOver">Free delivery on orders over (<?= e(CURRENCY_SYMBOL) ?>)</label>
+        <label for="freeDeliveryOver">Free delivery on orders over (<?= e(CY_CURRENCY) ?>)</label>
         <input type="number" id="freeDeliveryOver" name="free_delivery_over" min="0" step="0.01" inputmode="decimal"
                value="<?= e(number_format($freeOver, 2, '.', '')) ?>" />
         <small>0 turns free delivery off.</small>
@@ -39,7 +39,7 @@ require __DIR__ . '/../layout/admin_header.php';
 
       <div class="set-table" role="table" aria-label="Delivery locations">
         <div class="set-row set-row--head set-row--zone" role="row">
-          <span>Location</span><span>Places it covers (optional)</span><span>Fee (<?= e(CURRENCY_SYMBOL) ?>)</span><span>Remove</span>
+          <span>Location</span><span>Places it covers (optional)</span><span>Fee (<?= e(CY_CURRENCY) ?>)</span><span>Remove</span>
         </div>
         <?php foreach ($zoneRows as $i => $z): $isNew = (int) $z['zone_id'] === 0; ?>
           <div class="set-row set-row--zone<?= $isNew ? ' is-new' : '' ?>" role="row">
@@ -83,7 +83,7 @@ require __DIR__ . '/../layout/admin_header.php';
 
       <div class="set-price-grid">
         <div class="set-field">
-          <label for="customExtraColour">Different colour (+<?= e(CURRENCY_SYMBOL) ?>)</label>
+          <label for="customExtraColour">Different colour (+<?= e(CY_CURRENCY) ?>)</label>
           <input type="number" id="customExtraColour" name="custom_colour" min="0" max="<?= SettingsController::CUSTOM_MAX_EXTRA ?>" step="0.01" inputmode="decimal" required
                  value="<?= e(number_format($customPrices['colour'], 2, '.', '')) ?>" />
         </div>
@@ -93,7 +93,7 @@ require __DIR__ . '/../layout/admin_header.php';
                  value="<?= e(rtrim(rtrim(number_format($customPrices['size_pct'], 2, '.', ''), '0'), '.')) ?>" />
         </div>
         <div class="set-field">
-          <label for="customExtraMeasure">Made to measure (+<?= e(CURRENCY_SYMBOL) ?>)</label>
+          <label for="customExtraMeasure">Made to measure (+<?= e(CY_CURRENCY) ?>)</label>
           <input type="number" id="customExtraMeasure" name="custom_measure" min="0" max="<?= SettingsController::CUSTOM_MAX_EXTRA ?>" step="0.01" inputmode="decimal" required
                  value="<?= e(number_format($customPrices['measure'], 2, '.', '')) ?>" />
         </div>

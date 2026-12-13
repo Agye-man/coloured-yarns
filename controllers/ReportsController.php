@@ -171,7 +171,7 @@ class ReportsController
                 (int) $o['pieces'], $num($o['subtotal']), $num($o['gift_wrap_total']), $num($o['delivery_fee']), $num($o['total']),
             ], $this->model->ordersForExport($from, $to));
             return [$name, ['Order', 'Invoice no', 'Date', 'Status', 'Customer', 'Email', 'Phone', 'Region', 'Payment',
-                'Pieces', 'Pieces value', 'Gift wrapping', 'Delivery', 'Total (' . CURRENCY_SYMBOL . ')'], $rows];
+                'Pieces', 'Pieces value', 'Gift wrapping', 'Delivery', 'Total (' . CY_CURRENCY . ')'], $rows];
         }
         if ($type === 'lines') {
             $rows = array_map(fn ($l) => [
@@ -179,12 +179,12 @@ class ReportsController
                 $l['size'], $l['color_name'] ?? '', $l['kind'], (int) $l['qty'], $num($l['unit_price']), $num($l['line_total']),
             ], $this->model->linesForExport($from, $to));
             return [$name, ['Order', 'Date', 'Status', 'Product', 'Category', 'Size', 'Colour', 'Kind', 'Qty',
-                'Unit price', 'Line total (' . CURRENCY_SYMBOL . ')'], $rows];
+                'Unit price', 'Line total (' . CY_CURRENCY . ')'], $rows];
         }
         $rows = array_map(fn ($p) => [
             $p['product_title'], $p['cat_name'], (int) $p['pieces'], (int) $p['orders'], $num($p['revenue']),
         ], $this->model->products($from, $to));
-        return [$name, ['Product', 'Category', 'Pieces sold', 'Orders', 'Sales (' . CURRENCY_SYMBOL . ')'], $rows];
+        return [$name, ['Product', 'Category', 'Pieces sold', 'Orders', 'Sales (' . CY_CURRENCY . ')'], $rows];
     }
 
     private static function sql(DateTimeImmutable $d): string

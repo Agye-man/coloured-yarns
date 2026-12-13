@@ -16,6 +16,76 @@
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
   const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
+  /**
+   * The shop's own "Are you sure?" box, used instead of the browser's confirm().
+   * Returns a promise: true for the main button, false for Go back, Esc or a click outside.
+   */
+  let confirmBox = null;
+  window.cyConfirm = function (message, okText) {
+    if (!confirmBox) {
+      confirmBox = document.createElement('div');
+      confirmBox.className = 'cy-confirm';
+      confirmBox.hidden = true;
+      confirmBox.innerHTML =
+        '<div class="cy-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="cyConfirmText">' +
+        '<p class="cy-confirm-text" id="cyConfirmText"></p>' +
+        '<div class="cy-confirm-actions">' +
+        '<button type="button" class="cy-confirm-cancel">Go back</button>' +
+        '<button type="button" class="cy-confirm-ok"></button>' +
+        '</div></div>';
+      document.body.appendChild(confirmBox);
+    }
+    const ok = confirmBox.querySelector('.cy-confirm-ok');
+    const cancel = confirmBox.querySelector('.cy-confirm-cancel');
+    const lastFocus = document.activeElement;
+    confirmBox.querySelector('.cy-confirm-text').textContent = message;
+    ok.textContent = okText || 'Yes, continue';
+    confirmBox.hidden = false;
+    requestAnimationFrame(() => confirmBox.classList.add('is-open'));
+    cancel.focus();
+
+    return new Promise((resolve) => {
+      const close = (answer) => {
+        confirmBox.classList.remove('is-open');
+        confirmBox.hidden = true;
+        ok.removeEventListener('click', onOk);
+        cancel.removeEventListener('click', onCancel);
+        confirmBox.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey, true);
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+        resolve(answer);
+      };
+      const onOk = () => close(true);
+      const onCancel = () => close(false);
+      const onBackdrop = (e) => { if (e.target === confirmBox) close(false); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        // Keep Tab inside the two buttons.
+        if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === ok ? cancel : ok).focus(); }
+      };
+      ok.addEventListener('click', onOk);
+      cancel.addEventListener('click', onCancel);
+      confirmBox.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey, true);
+    });
+  };
+
+  /** Stop a form, ask first, then send it again with the same button if the shopper agrees. */
+  window.cyConfirmSubmit = function (e, form, message, okText) {
+    if (form.dataset.cyConfirmed === '1') {
+      delete form.dataset.cyConfirmed;
+      return false;
+    }
+    e.preventDefault();
+    const submitter = e.submitter || undefined;
+    window.cyConfirm(message, okText).then((yes) => {
+      if (!yes) return;
+      form.dataset.cyConfirmed = '1';
+      form.requestSubmit(submitter);
+    });
+    return true;
+  };
+
   function showError(form, fieldId, message) {
     const slot = form.querySelector('.field-error[data-for="' + fieldId + '"]');
     const field = document.getElementById(fieldId);
@@ -236,8 +306,7 @@
       return;
     }
     // Asked only once the form is filled in correctly (e.g. "Delete my account").
-    if (form.dataset.confirmAfter && !window.confirm(form.dataset.confirmAfter)) {
-      e.preventDefault();
+    if (form.dataset.confirmAfter && window.cyConfirmSubmit(e, form, form.dataset.confirmAfter, form.dataset.confirmOk)) {
       return;
     }
     if (!rules[form.id] && isLiveForm(form) && !checkGenericForm(form)) {

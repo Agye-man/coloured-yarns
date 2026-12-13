@@ -23,7 +23,7 @@ $customRequest = null;
 if ($customId > 0) {
     $customRequest = (new CustomOrderController())->getQuotedRequest($customId, (int) current_customer_id());
     if ($customRequest === null) {
-        flash('info', 'That custom order quote is no longer open.');
+        flash('info', 'That custom order quote is no longer open.', 'custom');
         redirect('views/account/my_account.php?tab=custom');
     }
     $items = CustomOrderController::checkoutItems($customRequest);
@@ -41,14 +41,14 @@ $boxId = $customId > 0 ? 0 : int_param($_GET, 'box');
 if ($boxId > 0) {
     $items = CartController::onlyBox($items, $boxId);
     if (!$items) {
-        flash('info', 'That gift box is no longer in your bag.');
+        flash('info', 'That gift box is no longer in your bag.', 'gifts');
         redirect('views/account/my_account.php?tab=gifts');
     }
 }
 
 $bag = CartController::summarize($items);
 if ($bag['stock_problem']) {
-    flash('error', 'Some pieces in your bag have sold out. Remove them or lower the quantity, then check out.');
+    flash('error', 'Some pieces in your bag have sold out. Remove them or lower the quantity, then check out.', 'bag');
     redirect('views/all_products.php?cart=open');
 }
 
@@ -85,10 +85,8 @@ require __DIR__ . '/layout/header.php';
         <a href="<?= url('views/account/my_account.php?tab=custom') ?>" class="checkout-back-link">
           <i class="ri-arrow-left-line"></i> My Custom Orders
         </a>
-      <?php elseif ($boxId > 0 && !$isGuest): ?>
-        <a href="<?= url('views/account/my_account.php?tab=gifts') ?>" class="checkout-back-link">
-          <i class="ri-arrow-left-line"></i> My Gift Boxes
-        </a>
+      <?php elseif ($boxId > 0): ?>
+        <?= gift_edit_form($boxId, 'checkout-back-link', '<i class="ri-arrow-left-line"></i> Edit gift box') ?>
       <?php else: ?>
         <a href="<?= url('views/all_products.php?cart=open') ?>" class="checkout-back-link">
           <i class="ri-arrow-left-line"></i> Back to Shopping Bag
@@ -162,7 +160,7 @@ require __DIR__ . '/layout/header.php';
             <div class="checkout-form-group">
               <label for="checkoutRegion">Delivery location *</label>
               <select id="checkoutRegion" name="region" required data-free="<?= $freeDelivery ? '1' : '0' ?>"
-                      data-subtotal="<?= e(number_format($bag['subtotal'], 2, '.', '')) ?>" data-currency="<?= e(CURRENCY_SYMBOL) ?>">
+                      data-subtotal="<?= e(number_format($bag['subtotal'], 2, '.', '')) ?>" data-currency="<?= e(CY_CURRENCY) ?>">
                 <option value="" disabled<?= StoreListsController::zone($val['region']) === null ? ' selected' : '' ?>>Select your location</option>
                 <?php foreach ($zones as $z): ?>
                   <option value="<?= e($z['zone_name']) ?>" data-fee="<?= e(number_format((float) $z['fee'], 2, '.', '')) ?>" data-areas="<?= e($z['zone_areas']) ?>"<?= $val['region'] === $z['zone_name'] ? ' selected' : '' ?>>
@@ -273,7 +271,11 @@ require __DIR__ . '/layout/header.php';
       <div class="checkout-order-items">
         <?php foreach ($bag['boxes'] as $giftBox): ?>
           <div class="checkout-order-item">
-            <div class="order-gift-thumb" aria-hidden="true"><i class="ri-gift-2-line"></i></div>
+            <div class="order-gift-pics" aria-hidden="true">
+              <?php foreach ($giftBox['items'] as $piece): ?>
+                <img src="<?= e(product_img($piece['product_image'])) ?>" alt="" />
+              <?php endforeach; ?>
+            </div>
             <div class="checkout-order-details">
               <h4 class="checkout-order-name"><?= e($giftBox['name']) ?></h4>
               <ul class="cart-gift-pieces">
@@ -287,6 +289,7 @@ require __DIR__ . '/layout/header.php';
               <?php if ($giftBox['message'] !== ''): ?>
                 <p class="cart-gift-note"><span>Note inside:</span> &ldquo;<?= e($giftBox['message']) ?>&rdquo;</p>
               <?php endif; ?>
+              <?= gift_edit_form((int) $giftBox['box_id'], 'gift-edit-link', '<i class="ri-pencil-line"></i> Edit box') ?>
             </div>
             <span class="checkout-order-price"><?= money($giftBox['items_total']) ?></span>
           </div>

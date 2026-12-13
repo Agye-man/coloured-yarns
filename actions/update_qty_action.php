@@ -11,7 +11,7 @@ $delta = (int) ($_POST['delta'] ?? 0);
 if ($cartId > 0 && in_array($delta, [-1, 1], true)) {
     $result = (new CartController())->changeQty($cartId, $delta, current_customer_id(), shopper_key());
     if ($result['message'] !== '') {
-        flash($result['type'], $result['message']);
+        flash($result['type'], $result['message'], 'bag');
     }
 }
 redirect_back('views/all_products.php', 'cart=open');

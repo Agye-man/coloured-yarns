@@ -145,9 +145,9 @@ class DashboardController
     public static function compactMoney(float $value): string
     {
         if ($value >= 1000) {
-            return CURRENCY_SYMBOL . rtrim(rtrim(number_format($value / 1000, 1), '0'), '.') . 'K';
+            return CY_CURRENCY . rtrim(rtrim(number_format($value / 1000, 1), '0'), '.') . 'K';
         }
-        return CURRENCY_SYMBOL . number_format($value);
+        return CY_CURRENCY . number_format($value);
     }
 
     /**

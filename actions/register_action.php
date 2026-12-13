@@ -22,7 +22,7 @@ $result = (new SignupController())->start($data);
 keep_old(array_diff_key($data, ['password' => 1, 'confirm_password' => 1]));
 
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'registerForm');
     redirect('views/register.php');
 }
 redirect('views/register_verify.php');

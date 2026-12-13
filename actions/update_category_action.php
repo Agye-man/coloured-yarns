@@ -19,7 +19,7 @@ $name = $ctrl->cleanCategoryName((string) ($_POST['cat_name'] ?? ''));
 
 if ($error = $ctrl->validateCategory($name, $catId)) {
     keep_old(['cat_name' => $name]);
-    flash('error', $error);
+    flash('error', $error, 'catNameInput');
     redirect('views/admin/categories.php?edit_id=' . $catId);
 }
 

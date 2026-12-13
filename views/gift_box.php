@@ -36,10 +36,11 @@ $toClose = max(0, $box['size'] - $filled);   // spaces still empty before the bo
 // The next size up, if there is one: "Add one more piece for a Medium box".
 $nextSize = $box['full'] ? null : GiftBoxController::sizeFor($filled + 1);
 $nextSize = $nextSize !== null && $nextSize !== $box['size'] ? $nextSize : null;
-$noteValue = old('gift_message');
-$toValue = old('gift_to');
-$fromValue = old('gift_from');
-$hidePricesOld = old('hide_prices') === '1';
+// A box opened again from the bag starts with its saved names and note.
+$noteValue = old('gift_message', $box['tag']['message']);
+$toValue = old('gift_to', $box['tag']['to']);
+$fromValue = old('gift_from', $box['tag']['from']);
+$hidePricesOld = old('hide_prices', $box['tag']['hide_prices'] ? '1' : '') === '1';
 $wrapLabel = $box['wrap_fee'] > 0 ? money($box['wrap_fee']) : 'Free';
 
 /** One small form that posts a builder step to the gift box action. */
@@ -99,11 +100,15 @@ require __DIR__ . '/layout/header.php';
     </div>
 
     <div class="gb-intro">
-      <h1 class="page-title"><?= $view === 'note' ? 'Your box is closed' : 'Build a Gift Box' ?></h1>
+      <h1 class="page-title"><?= $view === 'note' ? 'Your box is closed' : ($box['replaces'] ? 'Edit your Gift Box' : 'Build a Gift Box') ?></h1>
       <p class="page-lead">
-        <?= $view === 'note'
-            ? 'Add the names for the tag and a note to go inside. We wrap it by hand in our Accra workshop.'
-            : 'Pick a box size, or just add ' . $minPieces . ' to ' . GiftBoxController::maxPieces() . ' pieces and the box grows with them. Then close it and add your note.' ?>
+        <?php if ($view === 'note'): ?>
+          Add the names for the tag and a note to go inside. We wrap it by hand in our Accra workshop.
+        <?php elseif ($box['replaces']): ?>
+          Swap pieces or change the size, then close the box again. The box in your bag stays as it was until you do.
+        <?php else: ?>
+          Pick a box size, or just add <?= $minPieces ?> to <?= GiftBoxController::maxPieces() ?> pieces and the box grows with them. Then close it and add your note.
+        <?php endif; ?>
       </p>
     </div>
 
@@ -218,7 +223,7 @@ require __DIR__ . '/layout/header.php';
         <?php if ($box['pieces']): ?>
           <div class="gb-list-head">
             <span>In the box</span>
-            <?= gift_op_form('clear', [], '<i class="ri-delete-bin-6-line"></i> Clear box', 'gb-clear-btn', $returnQuery, ' data-confirm-reset="Take every piece out of the box?"') ?>
+            <?= gift_op_form('clear', [], '<i class="ri-delete-bin-6-line"></i> Clear box', 'gb-clear-btn', $returnQuery, ' data-confirm-reset="Take every piece out of the box?" data-confirm-ok="Clear box"') ?>
           </div>
           <ul class="gb-list">
             <?php foreach ($box['pieces'] as $piece): ?>
@@ -296,7 +301,7 @@ require __DIR__ . '/layout/header.php';
         <input type="hidden" name="op" value="finish" />
 
         <section class="gb-finish-section">
-          <h2 class="gb-finish-title">The tag on the lid</h2>
+          <h2 class="gb-finish-title">The tag on the lid <span>(optional)</span></h2>
           <div class="gb-names">
             <label class="gb-field">
               <span>To</span>
@@ -307,6 +312,7 @@ require __DIR__ . '/layout/header.php';
               <input type="text" id="gbFrom" name="gift_from" maxlength="<?= GIFT_NAME_MAX ?>" placeholder="Kofi" value="<?= e($fromValue) ?>" autocomplete="off" />
             </label>
           </div>
+          <p class="gb-note-help"><span><i class="ri-edit-line"></i> Leave a name empty and the tag is left blank there, so you can write it yourself.</span></p>
         </section>
 
         <section class="gb-finish-section">

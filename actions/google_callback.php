@@ -9,7 +9,7 @@ if (!GoogleAuthController::enabled()) {
 }
 $result = (new GoogleAuthController())->finish($_GET);
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], 'loginForm');
     redirect('views/login.php');
 }
 
@@ -20,6 +20,4 @@ if (!empty($result['isNew'])) {
 }
 clear_old();
 
-$first = explode(' ', $customer['customer_name'])[0];
-flash('success', !empty($result['isNew']) ? 'Account created. Welcome, ' . $first . '!' : 'Signed in. Welcome back, ' . $first . '!');
 redirect(after_auth_url());

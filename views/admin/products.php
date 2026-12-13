@@ -106,7 +106,7 @@ require __DIR__ . '/../layout/admin_header.php';
             <td>
               <div class="admin-actions">
                 <a class="btn-action edit" href="<?= url('views/admin/product.php?edit_id=' . (int) $p['product_id']) ?>" title="Edit Product"><i class="ri-edit-line"></i></a>
-                <form action="<?= url('actions/delete_product_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Delete &quot;<?= e($p['product_title']) ?>&quot;? This cannot be undone.">
+                <form action="<?= url('actions/delete_product_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm-ok="Delete" data-confirm="Delete &quot;<?= e($p['product_title']) ?>&quot;? This cannot be undone.">
                   <?= csrf_field() ?>
                   <input type="hidden" name="product_id" value="<?= (int) $p['product_id'] ?>" />
                   <button type="submit" class="btn-action delete" title="Delete Product"><i class="ri-delete-bin-line"></i></button>

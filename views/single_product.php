@@ -81,7 +81,7 @@ $inWishlist = in_array((int) $product['product_id'], $wishlistIds, true);
           ?>
           <!-- Sold out: tap the bell to be emailed when it's back. Signed in = one tap; guests type their email first. -->
           <div class="notify<?= $alertEmail ? ' is-done' : '' ?>" data-notify<?= $knownEmail !== '' ? ' data-notify-known' : '' ?>>
-            <form class="notify-form" action="<?= url('actions/stock_alert_action.php') ?>" method="POST" novalidate>
+            <form class="notify-form" id="notifyForm" action="<?= url('actions/stock_alert_action.php') ?>" method="POST" novalidate>
               <?= csrf_field() ?>
               <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
               <button type="<?= $knownEmail !== '' ? 'submit' : 'button' ?>" class="notify-bell" data-notify-bell

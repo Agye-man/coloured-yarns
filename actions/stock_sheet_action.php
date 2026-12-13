@@ -25,11 +25,11 @@ foreach ((is_array($_POST['stock'] ?? null) ? $_POST['stock'] : []) as $pid => $
 $result = (new ProductController())->saveStockSheet($new, $was);
 
 if ($result['error'] !== null) {
-    flash('error', $result['error'] . ' Nothing was saved.');
+    flash('error', $result['error'] . ' Nothing was saved.', 'stockSheetForm');
     redirect('views/admin/stock.php');
 }
 if ($result['cells'] === 0) {
-    flash('info', 'No changes to save.');
+    flash('info', 'No changes to save.', 'stockSheetForm');
     redirect('views/admin/stock.php');
 }
 
@@ -44,5 +44,5 @@ $message = 'Stock saved: ' . $result['cells'] . ' size' . ($result['cells'] === 
 if ($alerted > 0) {
     $message .= ' ' . $alerted . ' waiting customer' . ($alerted === 1 ? ' was' : 's were') . ' emailed that it\'s back.';
 }
-flash('success', $message);
+flash('success', $message, 'stockSheetForm');
 redirect('views/admin/stock.php');

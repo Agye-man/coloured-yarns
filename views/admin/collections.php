@@ -81,7 +81,7 @@ require __DIR__ . '/../layout/admin_header.php';
                 <a class="btn-action" href="<?= e(CollectionController::url($c['slug'])) ?>" target="_blank" rel="noopener" title="View in the shop"><i class="ri-external-link-line"></i></a>
               <?php endif; ?>
               <a class="btn-action edit" href="<?= url('views/admin/collections.php?edit_id=' . $cid) ?>#collectionForm" title="Edit collection"><i class="ri-edit-line"></i></a>
-              <form action="<?= url('actions/collection_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Delete the collection &quot;<?= e($c['name']) ?>&quot;? The pieces stay in the shop.">
+              <form action="<?= url('actions/collection_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm-ok="Delete" data-confirm="Delete the collection &quot;<?= e($c['name']) ?>&quot;? The pieces stay in the shop.">
                 <?= csrf_field() ?>
                 <input type="hidden" name="op" value="delete" />
                 <input type="hidden" name="collection_id" value="<?= $cid ?>" />

@@ -24,6 +24,6 @@ if ($wantsJson) {
     exit;
 }
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], 'notifyForm');
 }
 redirect('views/single_product.php?id=' . $productId);

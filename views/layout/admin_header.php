@@ -25,6 +25,8 @@ $adminCustomWaiting = (new CustomOrderClass())->countByStatus()['requested'];
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= e($adminTitle) ?> | Coloured Yarns Admin</title>
+  <link rel="icon" type="image/png" href="<?= asset('images/logo/favicon-64.png') ?>" />
+  <link rel="apple-touch-icon" href="<?= asset('images/logo/favicon-180.png') ?>" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="<?= asset('css/style.css') ?>" />
   <link rel="stylesheet" href="<?= asset('css/additions.css') ?>" />
@@ -33,9 +35,8 @@ $adminCustomWaiting = (new CustomOrderClass())->countByStatus()['requested'];
 <body class="admin-theme" data-base-url="<?= e(BASE_URL) ?>">
   <div class="admin-layout">
     <aside class="admin-sidebar">
-      <a class="admin-brand" href="<?= url('views/admin/dashboard.php') ?>">
-        <span class="admin-brand-name">Coloured Yarns</span>
-        <span class="admin-brand-sub">Admin</span>
+      <a class="admin-brand" href="<?= url('views/admin/dashboard.php') ?>" aria-label="<?= e(SHOP_NAME) ?> admin">
+        <?= brand_logo('Admin') ?>
       </a>
       <button type="button" class="admin-menu-toggle" aria-expanded="false" aria-controls="adminMenu" data-admin-menu>
         <i class="ri-menu-line" aria-hidden="true"></i> Menu

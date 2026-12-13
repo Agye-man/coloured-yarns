@@ -14,7 +14,7 @@ $result = (new PasswordResetController())->requestLink($email);
 
 keep_old(['email' => $email]);
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'forgotForm');
     redirect('views/forgot_password.php');
 }
 redirect('views/forgot_password.php?sent=1');

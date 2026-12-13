@@ -10,15 +10,13 @@ $cartId = int_param($_POST, 'cart_id');
 // "Move to wishlist" from the remove dialog in the bag.
 if (post_str('move', 10) === 'wishlist' && $cartId > 0 && is_logged_in()) {
     $moved = (new CartController())->moveToWishlist($cartId, current_customer_id(), shopper_key());
-    flash($moved !== null ? 'success' : 'error', $moved !== null ? $moved . ' moved to your wishlist.' : 'That item could not be moved.');
+    flash($moved !== null ? 'success' : 'error', $moved !== null ? $moved . ' moved to your wishlist.' : 'That item could not be moved.', 'bag');
     redirect_back('views/all_products.php', 'cart=open');
 }
 
-$removed = $cartId > 0 ? (new CartController())->removeFromCart($cartId, current_customer_id(), shopper_key()) : null;
-if ($removed === 'box') {
-    flash('info', 'Gift box removed from your bag.');
-} elseif ($removed === 'item') {
-    flash('info', 'Item removed from your bag.');
+// No message: the piece (or box) is simply gone from the bag.
+if ($cartId > 0) {
+    (new CartController())->removeFromCart($cartId, current_customer_id(), shopper_key());
 }
 if (post_str('from', 10) === 'gifts') {
     redirect('views/account/my_account.php?tab=gifts'); // removed from "My gift boxes"

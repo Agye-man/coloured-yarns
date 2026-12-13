@@ -101,7 +101,7 @@ require __DIR__ . '/../layout/admin_header.php';
           <span class="admin-actions catx-head-actions">
             <a class="btn-action edit" href="<?= url('views/admin/categories.php?edit_id=' . $catId) ?>#categoryForm" title="Rename category"><i class="ri-edit-line"></i></a>
             <?php if ($canDelete): ?>
-              <form action="<?= url('actions/delete_category_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm="Delete the category &quot;<?= e($cat['cat_name']) ?>&quot;?">
+              <form action="<?= url('actions/delete_category_action.php') ?>" method="POST" class="inline-form js-confirm" data-confirm-ok="Delete" data-confirm="Delete the category &quot;<?= e($cat['cat_name']) ?>&quot;?">
                 <?= csrf_field() ?>
                 <input type="hidden" name="cat_id" value="<?= $catId ?>" />
                 <button type="submit" class="btn-action delete" title="Delete category"><i class="ri-delete-bin-line"></i></button>

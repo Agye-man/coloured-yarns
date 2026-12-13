@@ -17,17 +17,17 @@ $section = (string) ($_POST['section'] ?? 'festive');
 
 if ($section === 'delivery') {
     $error = StoreListsController::saveDelivery($_POST);
-    flash($error ? 'error' : 'success', $error ?? 'Delivery locations and prices saved.');
+    flash($error ? 'error' : 'success', $error ?? 'Delivery locations and prices saved.', 'delivery');
     redirect('views/admin/settings.php#delivery');
 }
 
 if ($section === 'custom') {
     $error = SettingsController::saveCustomPricing($_POST);
-    flash($error ? 'error' : 'success', $error ?? 'Custom order prices saved.');
+    flash($error ? 'error' : 'success', $error ?? 'Custom order prices saved.', 'custom');
     redirect('views/admin/settings.php#custom');
 }
 
 SettingsController::saveFestive($_POST);
 $on = SettingsController::festive()['on'];
-flash('success', $on ? 'The Christmas theme is on in the shop.' : 'The Christmas theme is off.');
+flash('success', $on ? 'The Christmas theme is on in the shop.' : 'The Christmas theme is off.', 'festive');
 redirect('views/admin/settings.php#festive');

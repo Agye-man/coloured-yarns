@@ -49,6 +49,8 @@ function nav_active(string $name, string $active): string
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= e($pageTitle) ?></title>
   <meta name="description" content="Coloured Yarns and More - handmade everyday and occasion wear that blends African prints with modern tailoring, made in Accra, Ghana." />
+  <link rel="icon" type="image/png" href="<?= asset('images/logo/favicon-64.png') ?>" />
+  <link rel="apple-touch-icon" href="<?= asset('images/logo/favicon-180.png') ?>" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="<?= asset('css/style.css') ?>" />
   <link rel="stylesheet" href="<?= asset('css/additions.css') ?>" />
@@ -80,8 +82,8 @@ function nav_active(string $name, string $active): string
         <i class="ri-menu-line"></i>
       </div>
 
-      <a class="logo" href="<?= url('index.php') ?>">
-        <div class="logo-name">COLOURED YARNS</div>
+      <a class="logo" href="<?= url('index.php') ?>" aria-label="<?= e(SHOP_NAME) ?>, home">
+        <?= brand_logo() ?>
       </a>
 
       <nav class="nav-menu">

@@ -68,7 +68,7 @@ require __DIR__ . '/layout/header.php';
 
       <form class="cr-form" id="customOrderForm" action="<?= url('actions/custom_order_action.php') ?>" method="POST" novalidate
             <?php if ($autoPrice): ?>data-price-base="<?= e((string) (float) $product['product_price']) ?>" data-price-colour="<?= e((string) $pricing['colour']) ?>"
-            data-price-size="<?= e((string) $sizeExtra) ?>" data-price-measure="<?= e((string) $pricing['measure']) ?>" data-currency="<?= e(CURRENCY_SYMBOL) ?>"<?php endif; ?>>
+            data-price-size="<?= e((string) $sizeExtra) ?>" data-price-measure="<?= e((string) $pricing['measure']) ?>" data-currency="<?= e(CY_CURRENCY) ?>"<?php endif; ?>>
         <?= csrf_field() ?>
         <input type="hidden" name="op" value="request" />
         <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>" />
@@ -77,7 +77,7 @@ require __DIR__ . '/layout/header.php';
         <p class="cr-lead"><?= $colourOptions ? 'Choose a colour and your size.' : 'Choose your size, or send your measurements.' ?> <?= $autoPrice ? 'You\'ll see your price as you choose.' : 'We\'ll send a price and ready-by date, and you only pay if you accept.' ?></p>
 
         <?php if ($colourOptions): ?>
-        <fieldset class="cr-fieldset">
+        <fieldset class="cr-fieldset" id="crColourSet">
           <legend>Colour</legend>
           <div class="cr-colours">
             <label class="cr-colour" title="Same as shown<?= $colours ? ': ' . e(implode(', ', array_column($colours, 'color_name'))) : '' ?>">
@@ -98,7 +98,7 @@ require __DIR__ . '/layout/header.php';
           <input type="hidden" name="colour" value="" />
         <?php endif; ?>
 
-        <fieldset class="cr-fieldset">
+        <fieldset class="cr-fieldset" id="crSizeSet">
           <legend>Size *</legend>
           <div class="cr-mode">
             <label class="cr-mode-opt">

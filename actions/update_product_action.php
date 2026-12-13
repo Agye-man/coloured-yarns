@@ -21,25 +21,25 @@ if ($existing === null) {
 $data = read_product_form();
 $fromCats = ($_POST['from'] ?? '') === 'categories';
 $back = 'views/admin/product.php?edit_id=' . $productId;
-$fail = function (string $message) use ($data, $back, $fromCats): void {
+$fail = function (string $message, string $field = 'adminProductForm') use ($data, $back, $fromCats): void {
     keep_old(array_merge($data, ['from' => $fromCats ? 'categories' : '', 'price' => (string) $data['price'], 'old_price' => (string) $data['old_price'], 'stock' => (string) $data['stock'], 'cat' => (string) $data['cat']]));
-    flash('error', $message);
+    flash('error', $message, $field);
     redirect($back);
 };
 
 if ($error = $ctrl->validateProduct($data)) {
-    $fail($error);
+    $fail($error['error'], $error['field']);
 }
 
 // A new image replaces the old one; otherwise the saved file name is kept.
 $main = save_uploaded_image('main_image', 'products');
 if (!$main['ok']) {
-    $fail($main['error']);
+    $fail($main['error'], 'mainImageInput');
 }
 $hover = save_uploaded_image('hover_image', 'products');
 if (!$hover['ok']) {
     delete_uploaded_image($main['file'], 'products');
-    $fail($hover['error']);
+    $fail($hover['error'], 'hoverImageInput');
 }
 
 // Extra photos: the ticked ones are removed, new ones are added after the rest (up to the limit).
@@ -49,7 +49,7 @@ $extras = save_uploaded_images('extra_images', 'products', max(0, ProductControl
 if (!$extras['ok']) {
     delete_uploaded_image($main['file'], 'products');
     delete_uploaded_image($hover['file'], 'products');
-    $fail($extras['error']);
+    $fail($extras['error'], 'extraImagesInput');
 }
 
 $data['image'] = $main['file'] ?? $existing['product_image'];

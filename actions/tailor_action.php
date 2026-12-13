@@ -44,7 +44,7 @@ $fail = function (string $message) use ($data, $back): void {
         'is_active'    => (string) $data['active'],
         'cat_ids'      => $data['cat_ids'],
     ]);
-    flash('error', $message);
+    flash('error', $message, 'tailorForm');   // top of the form being saved
     redirect($back);
 };
 if ($error !== null) {

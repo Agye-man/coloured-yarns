@@ -62,7 +62,7 @@ class CustomOrderController
         $colour = $in['colour'];
         // Colour comes from a set list, so the owner knows exactly what was asked for.
         if ($colour !== '' && !array_key_exists($colour, self::colourOptions($productId))) {
-            return ['success' => false, 'error' => 'Please choose a colour from the options.'];
+            return ['success' => false, 'field' => 'crColourSet', 'error' => 'Please choose a colour from the options.'];
         }
         $size = null;
         $m = array_fill_keys(array_keys(self::MEASUREMENTS), null);
@@ -71,30 +71,30 @@ class CustomOrderController
             foreach (array_keys(self::MEASUREMENTS) as $key) {
                 $value = filter_var(str_replace(',', '.', (string) $in[$key]), FILTER_VALIDATE_FLOAT);
                 if ($value === false || $value < self::MEASURE_MIN || $value > self::MEASURE_MAX) {
-                    return ['success' => false, 'error' => 'Please give your ' . strtolower(self::MEASUREMENTS[$key]) . ' in centimetres (' . self::MEASURE_MIN . '-' . self::MEASURE_MAX . ').'];
+                    return ['success' => false, 'field' => 'cr_' . $key, 'error' => 'Please give your ' . strtolower(self::MEASUREMENTS[$key]) . ' in centimetres (' . self::MEASURE_MIN . '-' . self::MEASURE_MAX . ').'];
                 }
                 $m[$key] = round($value, 1);
             }
         } elseif ($in['size_mode'] === 'standard') {
             if (!in_array($in['size'], ALL_SIZES, true)) {
-                return ['success' => false, 'error' => 'Please choose a size.'];
+                return ['success' => false, 'field' => 'crSizeSet', 'error' => 'Please choose a size.'];
             }
             $size = $in['size'];
         } else {
-            return ['success' => false, 'error' => 'Please choose a size or give your measurements.'];
+            return ['success' => false, 'field' => 'crSizeSet', 'error' => 'Please choose a size or give your measurements.'];
         }
 
         // Something has to be different from what the shop already sells.
         $newSize = $size !== null && !in_array($size, $product['sizes'], true);
         if ($colour === '' && !$newSize && $in['size_mode'] !== 'measure') {
-            return ['success' => false, 'error' => self::colourOptions($productId)
+            return ['success' => false, 'field' => 'crColourSet', 'error' => self::colourOptions($productId)
                 ? 'Choose a different colour, or a size we don\'t sell this piece in.'
                 : 'Choose a size we don\'t sell this piece in, or send your measurements.'];
         }
 
         $qty = (int) $in['qty'];
         if ($qty < 1 || $qty > self::MAX_QTY) {
-            return ['success' => false, 'error' => 'Quantity must be between 1 and ' . self::MAX_QTY . '.'];
+            return ['success' => false, 'field' => 'crQty', 'error' => 'Quantity must be between 1 and ' . self::MAX_QTY . '.'];
         }
 
         $pricing = SettingsController::customPricing();

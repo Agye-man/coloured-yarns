@@ -16,8 +16,8 @@ $result = (new PasswordResetController())->reset(
 );
 
 if (!$result['success']) {
-    flash('error', $result['error']);
+    flash('error', $result['error'], $result['field'] ?? 'resetForm');
     redirect(!empty($result['expired']) ? 'views/forgot_password.php' : 'views/reset_password.php?token=' . urlencode($token));
 }
-flash('success', 'Your password was changed. Log in with your new password.');
+flash('success', 'Your password was changed. Log in with your new password.', 'loginForm');
 redirect('views/login.php');

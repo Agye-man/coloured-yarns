@@ -25,6 +25,6 @@ if ($result['success']) {
     EmailController::ownerOrderCancelled((int) $order['order_id']);   // tells the shop, with "refund due" if paid
     flash('success', 'Order #' . $order['order_ref'] . ' is cancelled.' . (($order['payment_status'] ?? '') === 'paid' ? ' We will refund your payment.' : ''));
 } else {
-    flash('error', $result['error']);
+    flash('error', $result['error'], 'osCancel');
 }
 redirect('views/order_success.php?ref=' . urlencode($order['order_ref']));

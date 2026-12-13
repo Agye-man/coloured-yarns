@@ -120,7 +120,7 @@ require __DIR__ . '/layout/header.php';
         <i class="<?= $status === 'cancelled' ? 'ri-close-circle-line' : 'ri-information-line' ?>" aria-hidden="true"></i> <?= e($statusNote) ?>
       </p>
       <?php if ($awaitingPayment): ?>
-        <form class="os-pay" action="<?= url('actions/paystack_pay.php') ?>" method="POST">
+        <form class="os-pay" id="osPay" action="<?= url('actions/paystack_pay.php') ?>" method="POST">
           <?= csrf_field() ?>
           <input type="hidden" name="order_ref" value="<?= e($order['order_ref']) ?>" />
           <button type="submit" class="btn btn-primary"><i class="ri-shield-check-line" aria-hidden="true"></i> Pay now &middot; <?= money($order['total']) ?></button>
@@ -128,8 +128,8 @@ require __DIR__ . '/layout/header.php';
         </form>
       <?php endif; ?>
       <?php if (OrderController::customerCanCancel($order)): ?>
-        <form class="os-cancel js-confirm" action="<?= url('actions/cancel_order_action.php') ?>" method="POST"
-              data-confirm="Cancel order #<?= e($order['order_ref']) ?>? This can't be undone.">
+        <form class="os-cancel js-confirm" id="osCancel" action="<?= url('actions/cancel_order_action.php') ?>" method="POST"
+              data-confirm="Cancel order #<?= e($order['order_ref']) ?>? This can't be undone." data-confirm-ok="Cancel order">
           <?= csrf_field() ?>
           <input type="hidden" name="ref" value="<?= e($order['order_ref']) ?>" />
           <p>Changed your mind? You can cancel this order until <?= $pickup ? 'you collect it' : 'it\'s on its way' ?>.<?= $isPaid ? ' We will refund your payment.' : '' ?></p>

@@ -100,7 +100,7 @@ require __DIR__ . '/../layout/admin_header.php';
         </ol>
       <?php endif; ?>
 
-      <div class="co-progress-actions">
+      <div class="co-progress-actions" data-notice="orderNext">
         <?php if ($oStatus === 'cancelled' && $oPaid): ?>
           <?php $refundBackCustom = (int) $r['request_id']; require __DIR__ . '/../layout/admin_refund_box.php'; ?>
         <?php elseif (!$oNext): ?>
@@ -199,7 +199,7 @@ require __DIR__ . '/../layout/admin_header.php';
         <?php endif; ?>
 
         <?php if ($canAssign && $hasTailors): ?>
-          <form class="ct-assign" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST">
+          <form class="ct-assign" id="ctAssign" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST">
             <?= csrf_field() ?>
             <input type="hidden" name="op" value="assign" />
             <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />
@@ -239,14 +239,14 @@ require __DIR__ . '/../layout/admin_header.php';
 
     <?php if ($open): ?>
       <div class="admin-custom-actions">
-        <form class="admin-custom-form" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST">
+        <form class="admin-custom-form" id="ctQuote" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST">
           <?= csrf_field() ?>
           <input type="hidden" name="op" value="quote" />
           <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />
           <h4><?= $r['status'] === 'quoted' ? 'Change the price' : 'Send a price' ?></h4>
           <div class="form-grid">
             <div class="form-group-admin">
-              <label for="quotePrice">Price per piece (<?= e(CURRENCY_SYMBOL) ?>) *</label>
+              <label for="quotePrice">Price per piece (<?= e(CY_CURRENCY) ?>) *</label>
               <input type="number" step="0.01" min="0.01" id="quotePrice" name="price" required value="<?= e(old('price', $r['quote_price'] ?? $r['base_price'])) ?>" />
             </div>
             <div class="form-group-admin">
@@ -261,7 +261,7 @@ require __DIR__ . '/../layout/admin_header.php';
           <button type="submit" class="btn btn-primary"><?= $r['status'] === 'quoted' ? 'Update Price' : 'Send Price' ?></button>
         </form>
 
-        <form class="admin-custom-form is-decline js-confirm" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST" data-confirm="Decline this request? The customer will see your reason.">
+        <form class="admin-custom-form is-decline js-confirm" id="ctDecline" action="<?= url('actions/admin_custom_order_action.php') ?>" method="POST" data-confirm="Decline this request? The customer will see your reason.">
           <?= csrf_field() ?>
           <input type="hidden" name="op" value="decline" />
           <input type="hidden" name="request_id" value="<?= (int) $r['request_id'] ?>" />

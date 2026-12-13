@@ -6,6 +6,7 @@
  *   remove  - take the piece at "index" out
  *   clear   - take every piece out and forget the chosen size
  *   finish  - step 2 done: save names + note, put the whole box in the bag, go to checkout
+ *   edit    - open a box from the bag ("box_id") again in the builder to change it
  */
 require_once __DIR__ . '/../core/core.php';
 require_once APP_ROOT . '/controllers/GiftBoxController.php';
@@ -34,7 +35,14 @@ switch ($op) {
         break;
     case 'clear':
         $ctrl->startOver();
-        $result = ['type' => 'info', 'message' => 'Your box is empty again.'];
+        $result = ['type' => '', 'message' => ''];   // the empty box says it all
+        break;
+    case 'edit':
+        $result = $ctrl->editFromBag(int_param($_POST, 'box_id'), current_customer_id(), shopper_key());
+        if ($result['type'] === 'error') {
+            flash('error', $result['message'], 'bag');
+            redirect('views/all_products.php?cart=open');
+        }
         break;
     case 'finish':
         $message = (string) ($_POST['gift_message'] ?? '');
@@ -42,7 +50,7 @@ switch ($op) {
         $from = (string) ($_POST['gift_from'] ?? '');
         $result = $ctrl->addToBag($to, $from, $message, !empty($_POST['hide_prices']), current_customer_id(), shopper_key());
         if ($result['type'] === 'success') {
-            flash('success', $result['message']);
+            // No message: checkout opens with this box in the summary.
             redirect('views/checkout.php?box=' . (int) $result['box_id']); // step 3: just this box; guests sign in first and come back here
         }
         keep_old([
@@ -51,13 +59,13 @@ switch ($op) {
             'gift_message' => GiftBoxController::cleanMessage($message),
             'hide_prices'  => empty($_POST['hide_prices']) ? '' : '1',
         ]);
-        flash($result['type'], $result['message']);
+        flash($result['type'], $result['message'], 'gbFinishForm');
         redirect('views/gift_box.php' . ($ctrl->getBox()['ready'] ? '?step=note' : ''));
     default:
         $result = ['type' => 'error', 'message' => 'Something went wrong. Please try again.'];
 }
 
 if ($result['message'] !== '') {
-    flash($result['type'], $result['message']);
+    flash($result['type'], $result['message'], 'giftBoxPanel');   // beside the box, where the pieces are
 }
 redirect($back);
